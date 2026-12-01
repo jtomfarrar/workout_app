@@ -53,6 +53,6 @@ During Arnold rest the user can edit the prefilled count or confirm early. Found
 
 ## Next steps
 
-GitHub reported the repository public, Pages configured to use GitHub Actions, and the deployment workflow active on the default branch `main`. The run list was empty when checked. The README links directly to the workflow and includes the equivalent WSL command. Publication and physical-device verification are pending.
+The first Pages run stopped at Chromium installation. Playwright 1.59.1 rejected Ubuntu 26.04 on the hosted runner. The build job now selects Ubuntu 24.04, which has Chromium and dependency entries in the installed Playwright registry. Checkout and setup-node use releases targeting Node 24. The project still builds with Node 22. [Failed run](https://github.com/jtomfarrar/workout_app/actions/runs/46759589395)
 
 Run the provided Pages workflow when ready to publish. After deployment, check Add to Home Screen, offline cold start, real-device spoken cues and wake lock, and time one Foundation session and one standalone session.
