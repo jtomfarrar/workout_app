@@ -19,6 +19,7 @@ export interface Exercise {
 }
 export type Template = 'A'|'B'|'C'
 export interface Programs {
+  pairs?:Partial<Record<Template,number[]>>
   version:number; warmup:number; cooldown:number; transition:number; adjustment:number
   foundation:Record<Template,string[]>; bodyweight:{name:string; exercises:string[]; pace:number; rest:number; maxSets:number}
 }
@@ -35,6 +36,7 @@ export interface Session {
   pausedMs:number; cursor:number; steps:Step[]; records:Entry[]; cooldown:number; notes:string; partial:boolean
 }
 export interface State {
+  installed?:{exercises:Exercise[]; programs:Programs}
   revision:number; settings:Settings|null; enrollments:Enrollment[]; current:string|null
   active:Session|null; history:Session[]; lastBackup:number
 }
@@ -58,6 +60,8 @@ export function catalog(raw: Exercise[]) {
 }
 export function validatePrograms(p:Programs, library:Map<string,Exercise>) {
   const lists=[p.foundation.A,p.foundation.B,p.foundation.C,p.bodyweight.exercises]
+  if (p.pairs && Object.entries(p.pairs).some(([key,pair])=>!['A','B','C'].includes(key)||!Array.isArray(pair)||pair.length!==2||
+    pair[0]===pair[1]||pair.some(i=>!Number.isInteger(i)||i<0||i>=p.foundation[key as Template].length))) throw Error('Invalid exercise pairing.')
   if (p.version!==1 || !p.bodyweight.name || lists.some(list=>!Array.isArray(list)||!list.length||list.some(id=>!library.has(id))) ||
     ![p.warmup,p.cooldown,p.transition,p.adjustment,p.bodyweight.pace,p.bodyweight.rest,p.bodyweight.maxSets].every(n=>Number.isInteger(n)&&n>0))
     throw Error('Training program definitions are invalid.')

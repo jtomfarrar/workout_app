@@ -4,6 +4,7 @@
   "cooldown": 60,
   "transition": 10,
   "adjustment": 10,
+  "pairs": {"A":[0,2],"B":[0,1],"C":[0,2]},
   "foundation": {
     "A": [
       "goblet",
