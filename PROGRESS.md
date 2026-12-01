@@ -56,3 +56,5 @@ During Arnold rest the user can edit the prefilled count or confirm early. Found
 The first Pages run stopped at Chromium installation. Playwright 1.59.1 rejected Ubuntu 26.04 on the hosted runner. The build job now selects Ubuntu 24.04, which has Chromium and dependency entries in the installed Playwright registry. Checkout and setup-node use releases targeting Node 24. The project still builds with Node 22. [Failed run](https://github.com/jtomfarrar/workout_app/actions/runs/46759589395)
 
 Run the provided Pages workflow when ready to publish. After deployment, check Add to Home Screen, offline cold start, real-device spoken cues and wake lock, and time one Foundation session and one standalone session.
+
+The second hosted run installed Chromium and reached the stale-tab browser test. The test now opens the workout preview before opening the second tab and foregrounds each tab before interacting with it.

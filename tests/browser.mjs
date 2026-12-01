@@ -428,7 +428,7 @@ try {
     });
     await click("Restore backup");
     await heading("Today");
-    await click("Settings");
+    if (i === 0) await click("Settings");
   }
   assert.equal((await readState()).history.length, 2);
   assert.equal(
@@ -440,17 +440,19 @@ try {
   console.log(
     "PASS scheduled workout, next prescription, independent enrollments, CSV, validated restore and duplicate import",
   );
+  await click("Preview bodyweight workout");
   const staleTab = await context.newPage();
   await staleTab.goto(url);
   await staleTab.getByRole("button", { name: "Settings", exact: true }).click();
-  await click("Today");
-  await click("Preview bodyweight workout");
+  await page.bringToFront();
   await click("Begin workout");
   await heading("Warm-up");
   const activeId = (await readState()).active.id;
+  await staleTab.bringToFront();
   await staleTab.getByRole("button", { name: "Save settings" }).click();
   await staleTab.getByRole("alert").filter({hasText:"Another tab"}).waitFor();
   await staleTab.locator('[name="weights"]').fill("5, 6, 10, 12");
+  await page.bringToFront();
   update = true;
   await page.evaluate(async () => {
     const r = await navigator.serviceWorker.ready;
