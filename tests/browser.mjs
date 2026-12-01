@@ -68,6 +68,7 @@ try {
   await context.addInitScript(() => {
     // Optional voice and audio APIs can be unavailable on a real phone.
     Object.defineProperty(window, "AudioContext", {
+      configurable: true,
       value: class {
         constructor() {
           throw Error("Unavailable");
@@ -75,6 +76,7 @@ try {
       },
     });
     Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
       value: {
         cancel() {
           throw Error("Unavailable");
@@ -111,6 +113,7 @@ try {
   await field("weights").fill("5, 6, 10");
   await page.getByLabel("Spoken instructions").check();
   await page.getByLabel("Countdown sounds").check();
+  await page.getByLabel("Secured, load-rated dip / row supports").check();
   await field("pull").fill("2");
   await click("Save settings");
   await heading("Today");
@@ -159,17 +162,50 @@ try {
   await click("−15s rest");
   await context.setOffline(true);
   await page.reload();
+  // Capture requests to the device audio APIs for the offline portion.
+  await page.evaluate(() => {
+    window.tones = [];
+    window.spoken = [];
+    Object.defineProperty(window, "AudioContext", {
+      value: class {
+        state = "running";
+        currentTime = 0;
+        resume() { return Promise.resolve(); }
+        createGain() { return { gain: {}, connect() {}, disconnect() {} }; }
+        createOscillator() {
+          return {
+            connect() {}, disconnect() {}, start() {},
+            stop(duration) {
+              window.tones.push([document.querySelector("#count")?.textContent, duration]);
+            },
+          };
+        }
+      },
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { cancel() {}, speak(utterance) { window.spoken.push(utterance.text); } },
+    });
+  });
   await click("Resume workout");
   await heading("Rest");
   assert.equal((await readState()).active.pendingRepSeconds, 45);
   await field("actual").fill("7");
   await click("+15s rest");
   assert.equal(await field("actual").inputValue(), "7");
-  const untilRestEnds = await page.evaluate(
-    (deadline) => Math.max(0, deadline - Date.now()),
-    (await readState()).active.deadline,
-  );
-  await page.clock.fastForward(untilRestEnds + 1000);
+  async function runCountdown() {
+    const untilEnd = await page.evaluate(deadline => {
+      window.tones.length = 0;
+      return deadline - Date.now();
+    }, (await readState()).active.deadline);
+    await page.clock.fastForward(untilEnd - 6500);
+    await page.clock.runFor(6800);
+    const tones = await page.evaluate(() => window.tones);
+    assert.deepEqual(tones, [
+      ["0:05", 0.12], ["0:04", 0.12], ["0:03", 0.12],
+      ["0:02", 0.12], ["0:01", 0.12], ["0:00", 0.55],
+    ]);
+  }
+  await runCountdown();
   await heading("Push Up");
   await page.getByText("Substitute exercise", { exact: true }).click();
   await click("Substitute remaining sets");
@@ -180,7 +216,8 @@ try {
   assert.equal(snapshot.records[0].exercise, "pushup");
   assert.equal(snapshot.steps[1].exercise, "knee-pushup");
   for (let n = snapshot.cursor; n < snapshot.steps.length; n++) {
-    await click("Finish set early");
+    if (n === snapshot.cursor) await runCountdown();
+    else await click("Finish set early");
     if (n === snapshot.steps.length - 1) {
       await heading("Rest");
       await page.clock.fastForward(16000);
@@ -207,6 +244,7 @@ try {
   );
   assert.equal(state.history[0].records.length, snapshot.steps.length);
   assert.equal(state.history[0].records.at(-1).actual, snapshot.steps.at(-1).target);
+  assert.ok(await page.evaluate(() => window.spoken.some(line => line.startsWith("Begin the chair dip exercise, set "))));
   console.log(
     "PASS mobile setup, pacing, substitution, pause, offline reload and full standalone workout",
   );

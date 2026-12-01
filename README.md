@@ -40,6 +40,8 @@ The browser suite starts a temporary loopback server for the production build an
 
 ## Train
 
+For audible timing, enable **Countdown sounds** in Settings. Five short beeps count down the final five seconds of a timer, followed by a longer beep at zero. **Spoken instructions** can be switched on separately.
+
 1. Save a training profile, including preferred days, units, available weights **per dumbbell**, and any exclusions. A blank capacity answer is fine. For pull-ups the app defaults to an alternative until you confirm a controlled rep.
 2. Choose **Foundation program** and enter weeks, weekly frequency, weekdays and start date. Check the first and last dates before enrolling. The calendar rotates A/B/C continuously. Moving a workout keeps its sequence position and pushes later workouts out when needed. Starting another enrollment keeps previous workouts and prescriptions in History.
 3. From Today, choose **Start workout**, review the estimate, then **Begin workout**. Or select the standalone Arnold home workout. Open an exercise’s adjustment controls to change sets, target, resistance or variation. Substitutions can change the movement pattern. When no suitable movement is available, the preview names the omission.

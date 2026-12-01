@@ -11,15 +11,19 @@ export function unlock(s: Settings) {
     /* Visual timer is always available. */
   }
 }
-export function cue(s: Settings, message: string) {
+export function speak(s: Settings, message: string) {
   if (s.speech && "speechSynthesis" in window) {
     try {
       speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(message));
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = "en";
+      speechSynthesis.speak(utterance);
     } catch {
       /* Optional capability. */
     }
   }
+}
+export function beep(s: Settings, duration = 0.12) {
   if (s.sound && context?.state === "running") {
     try {
       const oscillator = context.createOscillator(),
@@ -28,7 +32,7 @@ export function cue(s: Settings, message: string) {
       gain.connect(context.destination);
       gain.gain.value = 0.07;
       oscillator.start();
-      oscillator.stop(context.currentTime + 0.12);
+      oscillator.stop(context.currentTime + duration);
       oscillator.onended = () => {
         gain.disconnect();
         oscillator.disconnect();

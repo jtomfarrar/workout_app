@@ -40,7 +40,7 @@ import {
 import { day, addDays, reschedule, changeDays } from "./scheduler";
 import { historyView, summary } from "./history";
 import { backup, csv, download, restore } from "./backup";
-import { cue, unlock, wake, offline } from "./services";
+import { beep, speak, unlock, wake, offline } from "./services";
 
 const root = document.querySelector<HTMLElement>("#app")!,
   nav = document.querySelector("nav")!;
@@ -58,7 +58,7 @@ let mode: "home" | "scheduled" = "home",
   selected = offset,
   monthly = false,
   trend = "",
-  warned = "";
+  lastTimerTick = "";
 let viewEnrollment = "";
 function template(): Template | "home" {
   if (mode === "home") return "home";
@@ -252,6 +252,7 @@ document.addEventListener("submit", (event) => {
       };
     } else if (form.id === "record") {
       const pain = f.has("pain");
+      const automatic = form.dataset.attemptedDeadline === String(state.active?.deadline);
       await save((s) =>
         record(s.active!, Number(form.dataset.cursor), {
           actual: Number(f.get("actual")),
@@ -264,7 +265,7 @@ document.addEventListener("submit", (event) => {
       if (pain)
         notice.textContent =
           "Stop this exercise. Substitute or end the session and review the discomfort before continuing.";
-      announce();
+      announce(!automatic);
     } else if (form.id === "finish") {
       await end(String(f.get("notes") ?? ""));
     } else if (form.id === "sub") {
@@ -418,20 +419,23 @@ async function end(notes: string) {
   await save((s) => finish(s, notes));
   page = "Summary";
   void wake(false);
-  cue(state.settings!, "Workout complete");
+  speak(state.settings!, "Workout complete");
+  beep(state.settings!);
 }
-function announce() {
+function announce(withBeep = true) {
   const a = state.active;
   if (!a || a.paused !== null) return;
   const step = a.steps[a.cursor];
   const text =
     a.phase === "work"
-      ? step.name + ", set " + step.set + ". " + step.target + " " + step.type
+      ? "Begin " + (step.exercise === "dip" ? "the chair dip exercise" : step.name) +
+        ", set " + step.set + ". " + step.target + " " + step.type
       : a.phase === "rest"
         ? "Rest for " + remaining(a) + " seconds." + (a.pendingRepSeconds === undefined ? "" :
           a.enrollment === null ? " Adjust reps if needed." : " Confirm your reps.")
         : a.phase;
-  cue(state.settings!, text);
+  speak(state.settings!, text);
+  if (withBeep) beep(state.settings!);
 }
 document.addEventListener("input", (event) => {
   if ((event.target as Element).closest("#enroll")) syncPreview();
@@ -458,6 +462,15 @@ function tick() {
   if (time) time.textContent = clock(elapsed(a));
   if (!timer) return;
   timer.textContent = clock(seconds);
+  // Rest confirmation advances the cursor without starting a new timer.
+  // The pause-adjusted start identifies that same interval across redraws.
+  const key = [a.id, a.phase, a.since - a.pausedMs, seconds].join("/");
+  const newTick = key !== lastTimerTick;
+  lastTimerTick = key;
+  if (newTick && seconds <= 5) {
+    if (seconds === 0) beep(state.settings!, 0.55);
+    else beep(state.settings!);
+  }
   if (a.phase === "rest" && seconds === 0 && a.enrollment === null && a.pendingRepSeconds !== undefined) {
     const form = root.querySelector<HTMLFormElement>("#record");
     if (!form || form.dataset.attemptedDeadline === String(a.deadline)) return;
@@ -474,7 +487,7 @@ function tick() {
   if (seconds === 0 && a.phase === "work" && a.steps[a.cursor].type === "reps") {
     void eventTask(async () => {
       await save(s => beginRepRest(s.active!));
-      announce();
+      announce(false);
       render();
     });
     return;
@@ -482,21 +495,20 @@ function tick() {
   if (a.phase === "rest" && seconds === 0 && a.pendingRepSeconds === undefined) {
     void eventTask(async () => {
       await save((s) => beginWork(s.active!));
-      announce();
+      announce(false);
       render();
     });
     return;
   }
-  const key = [a.id, a.cursor, a.phase, seconds].join("/");
-  if ((seconds === 0 || seconds === 10) && warned !== key) {
-    warned = key;
+  if ((seconds === 0 || seconds === 10) && newTick) {
     const message =
       seconds === 10
         ? "Ten seconds remaining"
         : a.phase === "work"
           ? "Time reached. Finish your set and confirm."
           : a.pendingRepSeconds !== undefined ? "Rest finished. Confirm your reps to continue." : "Time reached";
-    cue(state.settings!, message);
+    speak(state.settings!, message);
+    if (seconds === 10) beep(state.settings!);
     if (seconds === 0) {
       const el = document.querySelector("#timer-label");
       if (el) el.textContent = message;
