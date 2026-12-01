@@ -32,6 +32,7 @@ The app runs from a production static build. Checkpoints 1–6 are implemented a
 
 ## Verification
 
+- The orange theme covers light and dark modes, workout timers, calendar highlights and installation icons. Mobile Chromium checks measured at least 6:1 text contrast for the header, primary button, active navigation, scheduled dates and circuit timer in both modes. All 24 unit tests, the production build and the mobile browser suite passed with the new palette.
 - Publication checks passed with Vitest 4.1.12 on Node 22. A clean npm install succeeded and the live npm audit reported zero known vulnerabilities. The Pages workflow uses commit-pinned actions, gives the build job read-only source access, and grants deployment permissions to the deploy job. The workflow was checked locally. A hosted run is pending publication.
 - Restore accepts one to five sets per Arnold exercise. Older installed definitions with a higher limit use five for future previews. Git ignore checks covered the app's JSON and CSV exports in the repository root and subdirectories.
 - The end-workout dialog offers Discard, Back and OK in all players. Discard clears the active session in one journal write. Back and Escape return to the current form, and OK saves the recorded sets through the existing finish action. Browser checks cover discarding a scheduled workout with a recorded set, preserving a rep edit on Back, and saving a partial workout on OK.

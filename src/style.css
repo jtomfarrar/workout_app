@@ -3,13 +3,14 @@
     17px/1.5 "Atkinson Hyperlegible Next",
     system-ui,
     sans-serif;
-  color: #172e29;
-  background: #f7f7f0;
-  --ink: #172e29;
-  --accent: #17644e;
-  --surface: #fff;
-  --line: #b8c8bf;
-  --tint: #e6eee7;
+  color: var(--ink);
+  background: #fff6ed;
+  --ink: #3a2115;
+  --accent: #a53d0b;
+  --on-accent: #fffaf4;
+  --surface: #fffcf8;
+  --line: #a47960;
+  --tint: #ffe4cb;
   color-scheme: light dark;
 }
 * {
@@ -20,8 +21,8 @@ body {
   padding-bottom: 7rem;
 }
 header {
-  background: #183f36;
-  color: #fff;
+  background: #87330c;
+  color: #fff4e6;
 }
 .mast,
 main,
@@ -120,7 +121,7 @@ button:hover {
 }
 button.primary {
   background: var(--accent);
-  color: white;
+  color: var(--on-accent);
   border-color: transparent;
 }
 button:disabled {
@@ -131,7 +132,7 @@ button:focus-visible,
 summary:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #da9637;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 .actions,
@@ -195,6 +196,7 @@ small {
   font-size: 0.85rem;
 }
 .timer {
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
   font-size: clamp(3.5rem, 13vw, 6.5rem);
   line-height: 1.1;
@@ -285,17 +287,13 @@ ul {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    background: #14241f;
-    color: #e3f2e9;
-    --ink: #e3f2e9;
-    --accent: #307f64;
-    --surface: #21372e;
-    --line: #577163;
-    --tint: #294436;
-  }
-  .eyebrow,
-  nav [aria-current="page"] {
-    color: #99dbb7;
+    background: #241810;
+    --ink: #ffead8;
+    --accent: #ffa463;
+    --on-accent: #351c0d;
+    --surface: #312218;
+    --line: #ae8060;
+    --tint: #4b3020;
   }
 }
 @media (prefers-reduced-motion: reduce) {

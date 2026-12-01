@@ -29,7 +29,7 @@ for (const size of [192, 512]) {
         [39, 18, 7, 28],
         [47, 24, 7, 16],
       ].some(([a, b, w, h]) => xx >= a && xx < a + w && yy >= b && yy < b + h);
-      raw.set(mark ? [231, 241, 223] : [24, 63, 54], y * stride + 1 + 3 * x);
+      raw.set(mark ? [255, 244, 230] : [135, 51, 12], y * stride + 1 + 3 * x);
     }
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size);
