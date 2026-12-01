@@ -2,6 +2,26 @@
 
 A local-first strength-training PWA with a configurable Foundation program and a standalone, paced bodyweight workout. No account or backend is required.
 
+## Install Home Strength on your phone
+
+**Yes, you can host Home Strength on GitHub Pages.** GitHub gives the app a web address you can open on your phone, even when your computer is off. Your workouts stay on your device. If someone has already published the app for you, skip to **Add the app to your home screen**.
+
+### Publish the app on GitHub Pages
+
+1. **Send your saved changes to GitHub.** On your computer, open a terminal in the `workout_app` folder and run `git push origin main`. This sends your local commits, including the instructions GitHub uses to build the app. GitHub will create and upload the website files for you.
+2. **Turn on Pages for this repository.** Sign in to GitHub and open [the repository’s Pages settings](https://github.com/jtomfarrar/workout_app/settings/pages). Under **Build and deployment**, set **Source** to **GitHub Actions**. You only need to do this once. GitHub Free includes Pages for public repositories. [GitHub Pages availability and settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+3. **Publish this version.** Open the repository’s **Actions** tab and select **Verify and deploy Home Strength** on the left. Click **Run workflow**, select **main**, and click **Run workflow** again. This starts the project’s tests and publishes the app if they pass. If the workflow is missing, check that step 1 succeeded and that `.github/workflows/pages.yml` appears on GitHub’s default branch. [Open the deployment workflow](https://github.com/jtomfarrar/workout_app/actions/workflows/pages.yml)
+4. **Find the app’s address.** Wait for the run to show a green check mark. Go back to **Settings → Pages** and click **Visit site**. With this repository’s default settings, the address after publication should be [jtomfarrar.github.io/workout_app](https://jtomfarrar.github.io/workout_app/). Open that address on your phone.
+
+### Add the app to your home screen
+
+- **iPhone:** Open the published site in Safari. Tap **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**. [Apple’s illustrated instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios)
+- **Android:** Open the published site in Chrome. Tap the **⋮** menu, choose **Add to home screen → Install** (or **Install app** if shown), and confirm. [Chrome’s installation instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid)
+
+Tap the **Home Strength** icon while online and wait for **Ready offline**. To check it, turn on airplane mode and reopen the app from the icon. If you logged workouts during local testing and want them on your phone, export a JSON backup from the local copy and restore it in the installed app’s **Settings**.
+
+**To publish an update later**, push your new commits and repeat step 3. Open the installed app while online to pick up the update. When the app tells you an update is ready, finish your workout, close all Home Strength tabs and windows, then reopen it.
+
 ## Develop and verify
 
 Use Node.js 22 and npm. From the repository root run:
@@ -26,11 +46,7 @@ The browser suite starts a temporary loopback server for the production build an
 4. Rep sets have a 45-second timer in both workout modes. Rest starts automatically at zero, or tap **Finish set early**. During the standalone workout’s 15-second rest, edit the displayed reps if needed. At zero the app saves that count and starts the next set or cooldown. You can also tap **Confirm reps** earlier. Foundation waits for you to confirm. Foundation uses the exercise’s prescribed rest. For timed holds, confirm the actual time held. The optional reserve rating means how many additional controlled reps you think you could have completed. Stop a painful exercise, and seek professional advice for persistent or unusual symptoms. Use a properly installed bar and load-rated secured supports. Choose the displayed alternative if a setup is unsuitable.
 5. Reopen Today and choose **Resume workout** after an interruption. Timers use saved timestamps. Completed sets and early finishes remain in History. Background audio, wake lock, and timer delivery depend on the browser and device.
 
-## Installation, backup and updates
-
-Serve the **contents of dist/** from a static HTTPS host. Paths and service-worker scope support a repository subdirectory. For GitHub Pages, select GitHub Actions as the Pages source and manually run the deployment workflow. It tests and builds the current checkout before publishing.
-
-On iPhone, open the site in Safari and choose Share → Add to Home Screen. On Android or desktop use the browser’s install action where available. Open the installed app online once and wait for **Ready offline** before disconnecting. When an update is ready, finish the workout, close all app tabs and reopen.
+## Back up your workouts
 
 Use Settings → **Download JSON backup** for a portable copy of settings, definitions, all enrollments, current session, and history. Restore validates the file and asks before replacing local data. Restoring the same file twice leaves one copy of each record. CSV is a set-level analysis export. Personal records remain on this browser origin. Storage cleanup or changing devices can remove access to them. Transfer a JSON backup to move devices. Keep backups outside the source repository.
 

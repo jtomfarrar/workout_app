@@ -40,4 +40,6 @@ During standalone rest the user can edit the prefilled count or confirm early. T
 
 ## Next steps
 
+The README now starts with a click-by-click GitHub Pages and phone installation guide. Its repository links, branch, workflow name and manual trigger were checked against the local configuration. Publication and physical-device verification are still pending.
+
 Run the production site over trusted HTTPS on the intended phone. Check Add to Home Screen, offline cold start, real-device spoken cues and wake lock, and time one Foundation session and one standalone session. Enable the provided Pages workflow when ready to publish. GitHub Pages deployment and physical iPhone/Android behavior have not been verified in this workspace.
