@@ -10,8 +10,17 @@ A local-first strength-training PWA with a configurable Foundation program and t
 
 1. **Send your saved changes to GitHub.** On your computer, open a terminal in the `workout_app` folder and run `git push origin main`. This sends your local commits, including the instructions GitHub uses to build the app. GitHub will create and upload the website files for you.
 2. **Turn on Pages for this repository.** Sign in to GitHub and open [the repository’s Pages settings](https://github.com/jtomfarrar/workout_app/settings/pages). Under **Build and deployment**, set **Source** to **GitHub Actions**. You only need to do this once. GitHub Free includes Pages for public repositories. [GitHub Pages availability and settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-3. **Publish this version.** Open the repository’s **Actions** tab and select **Verify and deploy Home Strength** on the left. Click **Run workflow**, select **main**, and click **Run workflow** again. This starts the project’s tests and publishes the app if they pass. If the workflow is missing, check that step 1 succeeded and that `.github/workflows/pages.yml` appears on GitHub’s default branch. [Open the deployment workflow](https://github.com/jtomfarrar/workout_app/actions/workflows/pages.yml)
-4. **Find the app’s address.** Wait for the run to show a green check mark. Go back to **Settings → Pages** and click **Visit site**. With this repository’s default settings, the address after publication should be [jtomfarrar.github.io/workout_app](https://jtomfarrar.github.io/workout_app/). Open that address on your phone.
+3. **Start the deployment.** If Pages settings shows suggested templates such as **Static HTML** or **Jekyll**, skip them. This repository already includes its own workflow. Open [Verify and deploy Home Strength](https://github.com/jtomfarrar/workout_app/actions/workflows/pages.yml).
+
+   On that page, look above the list of runs for **Run workflow**. The list can be empty before the first deployment. Click **Run workflow** to open the menu, leave the branch set to **main**, then click **Run workflow** inside the menu to start. Sign in with an account that has write access if the control is missing. [GitHub’s illustrated instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+   If you prefer WSL, the signed-in GitHub CLI can start the same deployment with one command.
+
+   ```sh
+   gh workflow run pages.yml --repo jtomfarrar/workout_app --ref main
+   ```
+
+4. **Open the published app.** Refresh the workflow page and open the newest run. Wait for both **build** and **deploy** to show green checks. Then open [Home Strength](https://jtomfarrar.github.io/workout_app/) on your phone.
 
 ### Add the app to your home screen
 
