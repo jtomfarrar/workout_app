@@ -4,29 +4,11 @@
   "cooldown": 60,
   "transition": 10,
   "adjustment": 10,
-  "pairs": {"A":[0,2],"B":[0,1],"C":[0,2]},
+  "pairs": { "A": [0, 2], "B": [0, 1], "C": [0, 2] },
   "foundation": {
-    "A": [
-      "goblet",
-      "pullup",
-      "floor-press",
-      "hinge",
-      "plank"
-    ],
-    "B": [
-      "lunge",
-      "db-row",
-      "press",
-      "bridge",
-      "side-plank"
-    ],
-    "C": [
-      "db-squat",
-      "chin",
-      "pushup",
-      "hinge",
-      "suitcase"
-    ]
+    "A": ["goblet", "pullup", "floor-press", "hinge", "plank"],
+    "B": ["lunge", "db-row", "press", "bridge", "side-plank"],
+    "C": ["db-squat", "chin", "pushup", "hinge", "suitcase"]
   },
   "bodyweight": {
     "name": "Arnold home workout",

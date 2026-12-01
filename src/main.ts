@@ -1,56 +1,506 @@
-import './style.css'
-import {catalog,validatePrograms,defaults,type State,type Programs,type Exercise} from './model'
-import {openDatabase,read,write} from './database'
-import {btn,esc,libraryView,settingsForm,settingsFrom} from './ui'
+import "./style.css";
+import {
+  catalog,
+  validatePrograms,
+  defaults,
+  dateKey,
+  type State,
+  type Programs,
+  type Exercise,
+  type Template,
+} from "./model";
+import { openDatabase, read, write } from "./database";
+import { btn, esc, libraryView, settingsForm, settingsFrom } from "./ui";
+import { clock } from "./ui";
+import {
+  current,
+  nextSlot,
+  todayView,
+  enrollmentForm,
+  formEnrollment,
+  planView,
+  previewView,
+  player,
+  label,
+} from "./views";
+import { draft, alternatives, type Override } from "./training";
+import {
+  start,
+  record,
+  beginWork,
+  togglePause,
+  adjustRest,
+  finish,
+  previous,
+  remaining,
+  elapsed,
+} from "./engine";
+import { day, addDays, reschedule, changeDays } from "./scheduler";
+import { historyView, summary } from "./history";
+import { backup, csv, download, restore } from "./backup";
+import { cue, unlock, wake, offline } from "./services";
 
-const root=document.querySelector<HTMLElement>('#app')!, nav=document.querySelector('nav')!
-const notice=document.querySelector<HTMLElement>('#message')!
-let db:IDBDatabase, state:State, library:Map<string,Exercise>, programs:Programs
-let page='Today', busy=false
-const pages=['Today','Plan','Library','History','Settings']
-function render() {
-  nav.innerHTML=pages.map(p=>btn('page:'+p,p).replace('<button',`<button ${page===p?'aria-current="page"':''}`)).join('')
-  if(page==='Library') root.innerHTML=libraryView(library)
-  else if(!state.settings || page==='Settings') root.innerHTML=settingsForm(state.settings??defaults(),library,!state.settings)
-  else root.innerHTML='<h1>'+esc(page)+'</h1>'
+const root = document.querySelector<HTMLElement>("#app")!,
+  nav = document.querySelector("nav")!;
+const notice = document.querySelector<HTMLElement>("#message")!;
+let db: IDBDatabase,
+  state: State,
+  library: Map<string, Exercise>,
+  programs: Programs;
+let page = "Today",
+  busy = false;
+let mode: "home" | "scheduled" = "home",
+  overrides: Record<number, Override> = {},
+  offset = dateKey(),
+  selected = offset,
+  monthly = false,
+  trend = "",
+  warned = "";
+let viewEnrollment = "";
+function template(): Template | "home" {
+  if (mode === "home") return "home";
+  const slot = nextSlot(current(state));
+  if (!slot) throw Error("No scheduled workout is available.");
+  return slot.template;
 }
-async function eventTask(run:()=>Promise<void>) {
-  if(busy) return
-  busy=true; notice.textContent=''
-  try { await run() } catch(error) {notice.textContent=error instanceof Error?error.message:String(error)}
-  finally{busy=false}
-}
-async function save(change:(s:State)=>void) {
-  const next=structuredClone(state)
-  change(next)
-  state=await write(db,next)
-}
-document.addEventListener('submit',event=>{
-  event.preventDefault()
-  const form=event.target as HTMLFormElement, f=new FormData(form)
-  void eventTask(async()=>{
-    if(form.id==='settings') {
-      const settings=settingsFrom(f)
-      await save(s=>{s.settings=settings});page='Today'
-    }
-    render()
-  })
-})
-document.addEventListener('click',event=>{
-  const action=(event.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act
-  if(!action) return
-  void eventTask(async()=>{
-    if(action.startsWith('page:')) {page=action.slice(5);window.scrollTo(0,0)}
-    render()
-  })
-})
-async function init(){
-  const json=async(file:string)=>{
-    const response=await fetch('./data/'+file+'.json')
-    if(!response.ok) throw Error('Unable to load '+file+'.')
-    return response.json()
+function syncPreview() {
+  const form = document.querySelector<HTMLFormElement>("#enroll"),
+    line = document.querySelector("#schedule-preview");
+  if (!form || !line) return;
+  try {
+    const e = formEnrollment(new FormData(form));
+    line.textContent =
+      e.slots.length +
+      " workouts · " +
+      e.slots[0].date +
+      " to " +
+      e.slots.at(-1)!.date;
+  } catch (error) {
+    line.textContent = (error as Error).message;
   }
-  library=catalog(await json('exercises'));programs=validatePrograms(await json('programs'),library)
-  db=await openDatabase();state=await read(db);render()
 }
-init().catch(error=>{root.textContent='Unable to open your training log. '+error.message+' '; const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.reload();root.append(retry)})
+function backupPanel() {
+  return `<section><h2>Local data</h2><div class="actions">${btn("backup", "Download JSON backup")}${btn("csv", "Export sets as CSV")}</div>
+    <form id="import"><label>Restore full backup<input type="file" name="file" accept=".json,application/json" required></label><button>Restore backup</button></form></section>`;
+}
+const pages = ["Today", "Plan", "Library", "History", "Settings"];
+function render() {
+  nav.innerHTML = pages
+    .map((p) =>
+      btn("page:" + p, p).replace(
+        "<button",
+        `<button ${page === p ? 'aria-current="page"' : ""}`,
+      ),
+    )
+    .join("");
+  if (page === "Library") root.innerHTML = libraryView(library);
+  else if (!state.settings || page === "Settings")
+    root.innerHTML =
+      settingsForm(state.settings ?? defaults(), library, !state.settings) +
+      backupPanel();
+  else if (page === "Today")
+    root.innerHTML = todayView(state, programs, library);
+  else if (page === "Enroll") {
+    root.innerHTML = enrollmentForm(state.settings);
+    syncPreview();
+  } else if (page === "Plan")
+    root.innerHTML = planView(
+      state,
+      offset,
+      monthly,
+      selected,
+      programs,
+      library,
+      viewEnrollment,
+    );
+  else if (page === "Preview")
+    root.innerHTML = previewView(
+      template(),
+      state,
+      programs,
+      library,
+      overrides,
+    );
+  else if (page === "Player" && state.active)
+    root.innerHTML = player(state.active, library, state.settings, programs);
+  else if (page === "Summary" && state.history.length)
+    root.innerHTML =
+      "<h1>Workout summary</h1>" +
+      summary(state.history.at(-1)!) +
+      btn("page:Today", "Back to Today", true);
+  else root.innerHTML = historyView(state, trend);
+}
+async function eventTask(run: () => Promise<void>) {
+  if (busy) return;
+  busy = true;
+  notice.textContent = "";
+  try {
+    await run();
+  } catch (error) {
+    notice.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    busy = false;
+  }
+}
+async function save(change: (s: State) => void) {
+  const next = structuredClone(state);
+  change(next);
+  state = await write(db, next);
+}
+document.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.target as HTMLFormElement,
+    f = new FormData(form);
+  void eventTask(async () => {
+    if (form.id === "settings") {
+      if (state.active)
+        throw Error(
+          "Finish the active workout before changing equipment or units.",
+        );
+      const settings = settingsFrom(f);
+      await save((s) => {
+        s.settings = settings;
+      });
+      page = "Today";
+      void navigator.storage?.persist?.().catch(() => {});
+    } else if (form.id === "enroll") {
+      if (state.active)
+        throw Error(
+          "Finish the active workout before starting a new enrollment.",
+        );
+      const e = formEnrollment(f);
+      if (
+        !f.has("adjacent") &&
+        e.slots.some(
+          (x, i) => i > 0 && x.date === addDays(e.slots[i - 1].date, 1),
+        )
+      )
+        throw Error("Confirm consecutive training days or change weekdays.");
+      if (
+        current(state) &&
+        !confirm(
+          "Make this your active enrollment? Your earlier program and workout history will be kept.",
+        )
+      )
+        return;
+      await save((s) => {
+        s.enrollments.push(e);
+        s.current = e.id;
+      });
+      page = "Today";
+      viewEnrollment = e.id;
+      offset = selected = e.slots[0].date;
+    } else if (form.id === "move" || form.id === "days") {
+      if (state.active)
+        throw Error("Finish the active workout before editing the schedule.");
+      await save((s) => {
+        const e = current(s)!;
+        if (form.id === "move") {
+          const date = String(f.get("date"));
+          reschedule(e, Number(f.get("index")), date, f.has("adjacent"));
+          offset = selected = date;
+        } else {
+          const days = f.getAll("days").map(Number);
+          if (
+            !f.has("adjacent") &&
+            days.some((d) => days.includes((d + 1) % 7))
+          )
+            throw Error(
+              "Confirm consecutive training days or change weekdays.",
+            );
+          changeDays(e, days, dateKey());
+        }
+      });
+    } else if (form.className === "override") {
+      const slot = Number(form.dataset.slot),
+        t = template(),
+        old = draft(
+          t,
+          programs,
+          library,
+          state.settings!,
+          state.history,
+          overrides,
+        ).steps.find((x) => x.slot === slot)!;
+      const exercise = String(f.get("exercise")),
+        sets = Number(f.get("sets"));
+      overrides = {
+        ...overrides,
+        [slot]:
+          exercise !== old.exercise
+            ? { exercise, sets }
+            : {
+                exercise,
+                sets,
+                target: Number(f.get("target")),
+                weight: Number(f.get("weight")),
+              },
+      };
+    } else if (form.id === "record") {
+      const pain = f.has("pain");
+      await save((s) =>
+        record(s.active!, Number(form.dataset.cursor), {
+          actual: Number(f.get("actual")),
+          weight: Number(f.get("weight")),
+          rir: f.get("rir") ? Number(f.get("rir")) : null,
+          pain,
+          skipped: false,
+        }),
+      );
+      if (pain)
+        notice.textContent =
+          "Stop this exercise. Substitute or end the session and review the discomfort before continuing.";
+      announce();
+    } else if (form.id === "finish") {
+      await end(String(f.get("notes") ?? ""));
+    } else if (form.id === "sub") {
+      const a = state.active!,
+        old = a.steps[a.cursor],
+        exercise = String(f.get("exercise"));
+      if (
+        !alternatives(old.original, library, state.settings!).some(
+          (x) => x.id === exercise,
+        )
+      )
+        throw Error("Choose an available alternative.");
+      const t = a.enrollment
+        ? current(state)!.slots[a.index!].template
+        : "home";
+      const replacement = draft(
+        t,
+        programs,
+        library,
+        state.settings!,
+        state.history,
+        { [old.slot]: { exercise, sets: old.sets } },
+      ).steps.find((x) => x.slot === old.slot)!;
+      await save((s) => {
+        const a = s.active!;
+        for (let i = a.cursor; i < a.steps.length; i++)
+          if (a.steps[i].slot === old.slot)
+            a.steps[i] = { ...replacement, set: a.steps[i].set };
+        a.phase = "rest";
+        beginWork(a);
+      });
+      announce();
+    } else if (form.id === "import") {
+      const file = f.get("file");
+      if (!(file instanceof File) || !file.size)
+        throw Error("Choose a backup file.");
+      const imported = restore(await file.text());
+      if (
+        !confirm(
+          "Replace all local training data, including any current workout, with this backup?",
+        )
+      )
+        return;
+      imported.revision = state.revision;
+      state = await write(db, imported);
+      applyInstalled();
+      page = "Today";
+      void wake(false);
+    }
+    render();
+  });
+});
+document.addEventListener("click", (event) => {
+  const action = (event.target as Element).closest<HTMLElement>("[data-act]")
+    ?.dataset.act;
+  if (!action) return;
+  void eventTask(async () => {
+    if (action.startsWith("page:")) {
+      page = action.slice(5);
+      window.scrollTo(0, 0);
+    } else if (action === "enroll") page = "Enroll";
+    else if (action.startsWith("preview:")) {
+      mode = action === "preview:home" ? "home" : "scheduled";
+      overrides = {};
+      page = "Preview";
+    } else if (action === "start") {
+      if (state.active) throw Error("Resume the current workout first.");
+      const settings = state.settings!,
+        t = template(),
+        scheduled = mode === "scheduled",
+        e = current(state);
+      const d = draft(t, programs, library, settings, state.history, overrides);
+      unlock(settings);
+      await save((s) => {
+        s.active = start(
+          label(t, programs),
+          d.steps,
+          programs.warmup,
+          programs.cooldown,
+          scheduled ? e!.id : null,
+          scheduled ? nextSlot(e)!.index : null,
+        );
+      });
+      page = "Player";
+      void wake(true);
+      announce();
+    } else if (action === "resume") {
+      page = "Player";
+      unlock(state.settings!);
+      void wake(true);
+    } else if (action === "end") {
+      if (!confirm("End this workout and keep the sets already recorded?"))
+        return;
+      await end("");
+    } else if (
+      ["work", "pause", "more", "less", "previous", "skip"].includes(action) &&
+      state.active
+    ) {
+      if (
+        action === "previous" &&
+        !confirm("Reopen the previous set and replace its recorded result?")
+      )
+        return;
+      await save((s) => {
+        const a = s.active!;
+        if (action === "work") beginWork(a);
+        if (action === "pause") togglePause(a);
+        if (action === "more" || action === "less")
+          adjustRest(a, action === "more" ? 15 : -15);
+        if (action === "previous") previous(a);
+        if (action === "skip")
+          record(a, a.cursor, {
+            actual: null,
+            weight: a.steps[a.cursor].weight,
+            rir: null,
+            pain: false,
+            skipped: true,
+          });
+      });
+      announce();
+    } else if (action.startsWith("cal:")) {
+      if (action === "cal:mode") monthly = !monthly;
+      else if (action === "cal:today") selected = offset = dateKey();
+      else {
+        const delta = action === "cal:prev" ? -1 : 1;
+        if (monthly) {
+          const d = day(offset.slice(0, 8) + "01");
+          d.setMonth(d.getMonth() + delta);
+          offset = dateKey(d);
+        } else offset = addDays(offset, 7);
+        selected = offset;
+      }
+    } else if (action.startsWith("date:")) offset = selected = action.slice(5);
+    else if (action === "backup") {
+      const lastBackup = Date.now();
+      download(
+        backup({ ...state, lastBackup }, library, programs),
+        "application/json",
+        "home-strength-" + dateKey() + ".json",
+      );
+      await save((s) => {
+        s.lastBackup = lastBackup;
+      });
+    } else if (action === "csv")
+      download(csv(state), "text/csv;charset=utf-8", "home-strength-sets.csv");
+    render();
+  });
+});
+async function end(notes: string) {
+  await save((s) => finish(s, notes));
+  page = "Summary";
+  void wake(false);
+  cue(state.settings!, "Workout complete");
+}
+function announce() {
+  const a = state.active;
+  if (!a || a.paused !== null) return;
+  const step = a.steps[a.cursor];
+  const text =
+    a.phase === "work"
+      ? step.name + ", set " + step.set + ". " + step.target + " " + step.type
+      : a.phase === "rest"
+        ? "Rest for " + remaining(a) + " seconds"
+        : a.phase;
+  cue(state.settings!, text);
+}
+document.addEventListener("input", (event) => {
+  if ((event.target as Element).closest("#enroll")) syncPreview();
+});
+document.addEventListener("change", (event) => {
+  const el = event.target as HTMLSelectElement;
+  if (el.id === "trend") {
+    trend = el.value;
+    render();
+  }
+  if (el.id === "view-enrollment") {
+    viewEnrollment = el.value;
+    offset = selected = state.enrollments.find((e) => e.id === viewEnrollment)!
+      .slots[0].date;
+    render();
+  }
+});
+function tick() {
+  const a = state?.active;
+  if (!a || busy || page !== "Player" || a.paused !== null) return;
+  const seconds = remaining(a),
+    timer = document.querySelector("#count"),
+    time = document.querySelector("#elapsed");
+  if (time) time.textContent = clock(elapsed(a));
+  if (!timer) return;
+  timer.textContent = clock(seconds);
+  if (a.phase === "rest" && seconds === 0) {
+    void eventTask(async () => {
+      await save((s) => beginWork(s.active!));
+      announce();
+      render();
+    });
+    return;
+  }
+  const key = [a.id, a.cursor, a.phase, seconds].join("/");
+  if ((seconds === 0 || seconds === 10) && warned !== key) {
+    warned = key;
+    const message =
+      seconds === 10
+        ? "Ten seconds remaining"
+        : a.phase === "work"
+          ? "Time reached. Finish your set and confirm."
+          : "Time reached";
+    cue(state.settings!, message);
+    if (seconds === 0) {
+      const el = document.querySelector("#timer-label");
+      if (el) el.textContent = message;
+    }
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (page === "Player" && state?.active) {
+    void wake(true);
+    tick();
+  }
+});
+function applyInstalled() {
+  if (state.installed) {
+    library = catalog(state.installed.exercises);
+    programs = validatePrograms(state.installed.programs, library);
+  }
+}
+async function init() {
+  const json = async (file: string) => {
+    const response = await fetch("./data/" + file + ".json");
+    if (!response.ok) throw Error("Unable to load " + file + ".");
+    return response.json();
+  };
+  library = catalog(await json("exercises"));
+  programs = validatePrograms(await json("programs"), library);
+  db = await openDatabase();
+  state = await read(db);
+  applyInstalled();
+  render();
+  setInterval(tick, 250);
+  void offline(() => {
+    const banner = document.querySelector<HTMLElement>("#update")!;
+    banner.textContent = "Update ready. Close all training tabs after your workout and reopen to apply.";
+    banner.hidden = false;
+  });
+}
+init().catch((error) => {
+  root.textContent = "Unable to open your training log. " + error.message + " ";
+  const retry = document.createElement("button");
+  retry.textContent = "Retry";
+  retry.onclick = () => location.reload();
+  root.append(retry);
+});

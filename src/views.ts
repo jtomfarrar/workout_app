@@ -1,0 +1,260 @@
+import {
+  dateKey,
+  weekdays,
+  type Enrollment,
+  type Programs,
+  type Session,
+  type Settings,
+  type Slot,
+  type State,
+  type Template,
+} from "./model";
+import { addDays, day, enroll } from "./scheduler";
+import {
+  alternatives,
+  draft,
+  estimate,
+  fatigue,
+  type Library,
+  type Override,
+} from "./training";
+import { btn, check, clock, dayChecks, esc, input, opt } from "./ui";
+import { elapsed, remaining } from "./engine";
+
+export const current = (s: State) =>
+  s.enrollments.find((e) => e.id === s.current);
+export const nextSlot = (e?: Enrollment) =>
+  e?.slots.find((slot) => !slot.session);
+export const label = (t: Template | "home", p: Programs) =>
+  t === "home" ? p.bodyweight.name : "Foundation " + t;
+const title = (k: string, t: string) =>
+  `<p class="eyebrow">${esc(k)}</p><h1>${esc(t)}</h1>`;
+export function todayView(s: State, p: Programs, lib: Library) {
+  const e = current(s),
+    next = nextSlot(e),
+    settings = s.settings!;
+  let html = title("Training log", "Today");
+  if (s.active)
+    html += `<section><h2>Workout in progress</h2><p>${esc(s.active.title)} · ${s.active.records.length} sets recorded</p>${btn("resume", "Resume workout", true)}</section>`;
+  if (e && next) {
+    const d = draft(next.template, p, lib, settings, s.history);
+    html += `<section><p class="eyebrow">Week ${Math.floor(next.index / e.frequency) + 1} of ${e.weeks} · ${esc(next.date)}</p>
+      <h2>${label(next.template, p)}</h2><p>${clock(estimate(d.steps, p))} estimated · ${d.steps.length} sets</p>
+      <p>${d.steps
+        .filter((x) => x.set === 1)
+        .map((x) => esc(x.name))
+        .join(" · ")}</p>
+      ${!s.active ? btn("preview:scheduled", "Start workout", true) : ""}</section>`;
+  } else
+    html += `<section><h2>${e ? "Program finished" : "Foundation program"}</h2>${btn("enroll", "Choose a program schedule", !s.active)}</section>`;
+  if (e)
+    html += `<p>${e.slots.filter((x) => x.session && !s.history.find((h) => h.id === x.session)?.partial).length} workouts completed · ${e.days.map((x) => weekdays[x]).join(" / ")}</p>`;
+  html += `<section><h2>Standalone workout</h2><p>${esc(p.bodyweight.name)} · paced sets</p>${!s.active ? btn("preview:home", "Preview bodyweight workout") : ""}</section>`;
+  if (
+    settings.reminders &&
+    s.history.length &&
+    Date.now() - s.lastBackup > 30 * 86400000
+  )
+    html += '<p class="note">Back up your training log in Settings.</p>';
+  return html;
+}
+export function enrollmentForm(s: Settings) {
+  return (
+    title("Foundation", "New program") +
+    `<form id="enroll"><div class="fields">
+    ${input("weeks", "Program weeks", 12, "number", 'min="1" max="260" required')}
+    ${input("frequency", "Sessions per week", s.days.length, "number", 'min="1" max="7" required')}
+    ${input("start", "Start date", s.start < dateKey() ? dateKey() : s.start, "date", "required")}</div>${dayChecks(s.days)}
+    <div class="checks">${check("adjacent", "yes", "Allow consecutive training days", false)}</div>
+    <p id="schedule-preview" class="note" aria-live="polite"></p><button class="primary">Enroll in Foundation</button></form>`
+  );
+}
+export function formEnrollment(f: FormData) {
+  const e = enroll(
+    String(f.get("start")),
+    Number(f.get("weeks")),
+    Number(f.get("frequency")),
+    f.getAll("days").map(Number),
+  );
+  return e;
+}
+export function planView(
+  s: State,
+  offset: string,
+  monthly: boolean,
+  selected: string,
+  p: Programs,
+  lib: Library,
+  viewId: string,
+) {
+  const e = s.enrollments.find((item) => item.id === viewId) ?? current(s);
+  if (!e)
+    return (
+      title("Training plan", "Foundation") +
+      btn("enroll", "Create a program", true)
+    );
+  const start = monthly
+    ? offset.slice(0, 8) + "01"
+    : addDays(offset, -((day(offset).getDay() + 6) % 7));
+  const blanks = monthly ? (day(start).getDay() + 6) % 7 : 0;
+  const length = monthly
+    ? new Date(day(start).getFullYear(), day(start).getMonth() + 1, 0).getDate()
+    : 7;
+  const byDate = new Map(e.slots.map((x) => [x.date, x]));
+  const status = (x: Slot) =>
+    x.session
+      ? s.history.find((h) => h.id === x.session)?.partial
+        ? "Partial"
+        : "Completed"
+      : x.date < dateKey()
+        ? "Missed"
+        : x.date !== x.original
+          ? "Rescheduled"
+          : "Scheduled";
+  const slot = byDate.get(selected);
+  const selectedDraft = slot
+    ? draft(slot.template, p, lib, s.settings!, s.history)
+    : null;
+  return (
+    title("Training plan", "Foundation") +
+    `<p>${e.weeks} weeks · ${e.frequency} sessions per week · ${e.slots.length} workouts</p>
+  ${s.enrollments.length > 1 ? `<label>Enrollment<select id="view-enrollment">${s.enrollments.map((item, i) => opt(item.id, "Program " + (i + 1) + " · " + item.start + (item.id === s.current ? " · Active" : ""), item.id === e.id)).join("")}</select></label>` : ""}
+  <div class="actions">${btn("cal:prev", "Previous")}${btn("cal:next", "Next")}${btn("cal:mode", monthly ? "Week view" : "Month view")}${btn("cal:today", "Go to today")}</div>
+  <h2>${esc(day(start).toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</h2><div class="calendar">
+  ${[1, 2, 3, 4, 5, 6, 0].map((d) => "<strong>" + weekdays[d] + "</strong>").join("")}${"<span></span>".repeat(blanks)}
+  ${Array.from({ length }, (_, i) => {
+    const d = addDays(start, i),
+      x = byDate.get(d);
+    return `<button data-act="date:${d}" class="${x ? "scheduled" : ""}" aria-label="${d} ${x ? status(x) : "Rest day"}">${Number(d.slice(-2))}<small>${x ? x.template : "–"}</small></button>`;
+  }).join("")}</div>
+  <section><h3>${esc(selected)} · ${slot ? status(slot) : "Rest day"}</h3>${slot ? `<p>Workout ${slot.index + 1} · Foundation ${slot.template}</p>` : ""}
+  ${
+    slot?.session
+      ? summaryForSlot(s, slot)
+      : selectedDraft
+        ? `<p>${clock(estimate(selectedDraft.steps, p))} estimated · ${selectedDraft.steps
+            .filter((x) => x.set === 1)
+            .map((x) => esc(x.name))
+            .join(" · ")}</p>`
+        : ""
+  }
+  ${slot && !slot.session && e.id === s.current ? `<form id="move"><input type="hidden" name="index" value="${slot.index}">${input("date", "Move workout to", slot.date, "date", "required")}<div class="checks">${check("adjacent", "yes", "Allow consecutive days", false)}</div><button>Move workout</button></form>` : ""}</section>
+  ${e.id === s.current ? `<details><summary>Change future training days</summary><form id="days">${dayChecks(e.days)}<div class="checks">${check("adjacent", "yes", "Allow consecutive days", false)}</div><button>Save training days</button></form></details>` : ""}
+  <details><summary>All ${e.slots.length} workouts</summary>${e.slots.map((x) => `<p><button data-act="date:${x.date}">${x.date} · ${x.template} · ${status(x)}</button></p>`).join("")}</details>
+  ${btn("enroll", "Start a new enrollment")}`
+  );
+}
+function summaryForSlot(s: State, slot: Slot) {
+  const session = s.history.find((h) => h.id === slot.session);
+  if (!session) return "";
+  return `<p>${session.records.filter((r) => !r.skipped).length} completed sets · ${clock(elapsed(session))} elapsed</p>`;
+}
+export function previewView(
+  t: Template | "home",
+  s: State,
+  p: Programs,
+  lib: Library,
+  overrides: Record<number, Override>,
+) {
+  const { steps, missing } = draft(
+    t,
+    p,
+    lib,
+    s.settings!,
+    s.history,
+    overrides,
+  );
+  const seconds = estimate(steps, p),
+    budget = s.settings!.minutes;
+  return (
+    title("Workout preview", label(t, p)) +
+    `<p class="target">${clock(seconds)} estimated</p><p>${steps.length} sets · ${budget}-minute budget · warm-up and cooldown included</p>
+  ${seconds > budget * 60 ? '<p class="note">This selection exceeds your time budget. Adjust sets or finish early.</p>' : ""}
+  ${missing.length ? `<p class="note">Omitted because no available alternative fits: ${missing.map(esc).join(", ")}.</p>` : ""}
+  ${fatigue(s.history) ? '<p class="note">Several recent movements felt unusually hard. Consider reducing sets for this session.</p>' : ""}
+  ${btn("start", "Begin workout", true)}
+  ${steps
+    .filter((x) => x.set === 1)
+    .map((x) => {
+      const e = lib.get(x.exercise)!,
+        orig = lib.get(x.original)!;
+      return `<section><h3>${esc(x.name)}</h3>${e.id !== orig.id ? `<p>Replacing ${esc(orig.name)}${orig.pattern !== e.pattern ? " with a different movement pattern" : ""}.</p>` : ""}
+    <p>${x.sets} × ${x.target} ${x.type}${x.eachSide ? " per side" : ""} · ${x.pace ? clock(x.pace) + " pacing cue · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
+    <details><summary>Adjust ${esc(x.name)}</summary><form class="override" data-slot="${x.slot}">
+    <label>Exercise<select name="exercise">${alternatives(
+      x.original,
+      lib,
+      s.settings!,
+    )
+      .map((a) => opt(a.id, a.name, a.id === e.id))
+      .join("")}</select></label>
+    <div class="fields">${input("sets", "Sets", x.sets, "number", 'min="1" max="5" required')}${input("target", "Target " + x.type, x.target, "number", 'min="1" max="999" required')}
+    ${x.load !== "bodyweight" ? `<label>Weight per dumbbell<select name="weight">${s.settings!.weights.map((w) => opt(String(w), w + " " + x.unit, w === x.weight)).join("")}</select></label>` : ""}</div><button>Apply adjustment</button></form></details></section>`;
+    })
+    .join("")}`
+  );
+}
+export function player(
+  s: Session,
+  lib: Library,
+  settings: Settings,
+  p: Programs,
+) {
+  const step = s.steps[s.cursor],
+    work = s.phase === "work",
+    paused = s.paused !== null,
+    rest = s.phase === "rest";
+  const heading = work
+    ? step.name
+    : rest
+      ? "Rest"
+      : s.phase === "warmup"
+        ? "Warm-up"
+        : "Cooldown";
+  const next = s.steps[work ? s.cursor + 1 : s.cursor];
+  const pending = s.steps.slice(s.cursor);
+  let expected = estimate(pending, p) - p.warmup;
+  if (s.phase === "warmup" || rest) expected += remaining(s);
+  if (work)
+    expected -= Math.min(
+      step.work,
+      Math.max(0, ((s.paused ?? Date.now()) - s.since) / 1000),
+    );
+  if (s.phase === "cooldown") expected = remaining(s);
+  return (
+    title(s.title, heading) +
+    `<progress max="${s.steps.length}" value="${s.cursor}"></progress>
+    <p>${s.cursor} of ${s.steps.length} sets recorded · <span id="elapsed">${clock(elapsed(s))}</span> elapsed · about ${Math.ceil(expected / 60)} min left</p>
+    ${work ? `<p class="target">${step.target} ${step.type}${step.eachSide ? " per side" : ""} · ${step.load === "bodyweight" ? "Bodyweight" : step.weight + " " + step.unit + (step.load === "pair" ? " each" : " · one dumbbell")}</p><p>Set ${step.set} of ${step.sets} · Rest ${step.rest}s</p><p>${esc(lib.get(step.exercise)?.instructions)}</p>` : ""}
+    ${s.phase === "warmup" ? "<p>Move easily through arm circles, hip hinges and bodyweight squats.</p>" : ""}
+    ${s.phase === "cooldown" ? "<p>Ease out of the session with comfortable movement and breathing.</p>" : ""}
+    ${s.deadline !== null ? `<div class="timer" id="count">${clock(remaining(s))}</div><p id="timer-label">${paused ? "Paused" : work && step.pace ? "Pacing cue" : "Time remaining"}</p>` : ""}
+    ${
+      !paused && work
+        ? `<form id="record" data-cursor="${s.cursor}"><div class="fields">${input("actual", step.type === "reps" ? "Actual reps" : "Seconds held per side", step.target, "number", 'min="0" max="9999" required')}
+    ${step.load !== "bodyweight" ? `<label>Actual weight per dumbbell<select name="weight">${settings.weights.map((w) => opt(String(w), w + " " + step.unit, w === step.weight)).join("")}</select></label>` : ""}
+    </div><${step.set === step.sets ? "fieldset" : "details"}>${step.set === step.sets ? "<legend>Set feedback (optional)</legend>" : "<summary>Set feedback (optional)</summary>"}
+    <label>Reps in reserve<select name="rir"><option value="">Unrated</option>${[0, 1, 2, 3, 4, 5].map((x) => opt(String(x), String(x), false)).join("")}</select></label>
+    <div class="checks">${check("pain", "yes", "Pain or unusual discomfort", false)}</div></${step.set === step.sets ? "fieldset" : "details"}>
+    <button class="primary">Complete set</button></form>`
+        : ""
+    }
+    ${!paused && ["warmup", "rest"].includes(s.phase) ? btn("work", rest ? "End rest" : "Finish warm-up", true) : ""}
+    ${s.phase === "cooldown" && !paused ? `<form id="finish"><label>Workout notes<textarea name="notes"></textarea></label><button class="primary">Finish workout</button></form>` : ""}
+    <div class="actions">${btn("pause", paused ? "Resume" : "Pause")}${!paused && work ? btn("skip", "Skip set") : ""}${rest ? btn("less", "−15s rest") + btn("more", "+15s rest") : ""}
+    ${s.records.length && !paused ? btn("previous", "Previous set") : ""}</div>
+    ${next ? `<p>Up next · ${esc(next.name)} · Set ${next.set}</p>` : ""}
+    ${
+      work && !paused
+        ? `<details><summary>Substitute exercise</summary><form id="sub"><label>Alternative<select name="exercise">
+    ${alternatives(step.original, lib, settings)
+      .filter((x) => x.id !== step.exercise)
+      .map((e) => opt(e.id, e.name, false))
+      .join(
+        "",
+      )}</select></label><button>Substitute remaining sets</button></form></details>`
+        : ""
+    }
+    ${btn("end", "End workout early")}`
+  );
+}

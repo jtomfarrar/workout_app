@@ -1,0 +1,350 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname } from "node:path";
+import { chromium } from "playwright";
+
+// Exercise the actual production site under a repository subdirectory.
+const scope = "/training/",
+  mime = {
+    ".js": "text/javascript",
+    ".json": "application/json",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".webmanifest": "application/manifest+json",
+    ".html": "text/html",
+    ".png": "image/png",
+  };
+let update = false,
+  malformed = false;
+const server = createServer(async (req, res) => {
+  try {
+    const path = new URL(req.url, "http://localhost").pathname;
+    if (!path.startsWith(scope)) throw Error();
+    const name = path.slice(scope.length) || "index.html";
+    let content = await readFile("dist/" + name);
+    if (update && name === "sw.js")
+      content = Buffer.from(
+        content
+          .toString()
+          .replace(
+            "const cacheName=prefix+'",
+            "const cacheName=prefix+'upgrade-",
+          ),
+      );
+    if (malformed && name === "data/exercises.json")
+      content = Buffer.from("[]");
+    res.writeHead(200, {
+      "content-type": mime[extname(name)] ?? "application/octet-stream",
+      "cache-control": "no-store",
+    });
+    res.end(content);
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+});
+await new Promise((resolve, reject) =>
+  server.once("error", reject).listen(0, "127.0.0.1", resolve),
+);
+let browser;
+try {
+  const url = "http://127.0.0.1:" + server.address().port + scope;
+  browser = await chromium.launch();
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    timezoneId: "America/New_York",
+    isMobile: true,
+    hasTouch: true,
+  });
+  let page = await context.newPage();
+  const errors = [];
+  function observe() {
+    page.setDefaultTimeout(6000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept());
+  }
+  observe();
+  await context.addInitScript(() => {
+    // Optional voice and audio APIs can be unavailable on a real phone.
+    Object.defineProperty(window, "AudioContext", {
+      value: class {
+        constructor() {
+          throw Error("Unavailable");
+        }
+      },
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        cancel() {
+          throw Error("Unavailable");
+        },
+      },
+    });
+  });
+  await page.clock.install();
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const heading = (name) =>
+    page.getByRole("heading", { name, exact: true }).first().waitFor();
+  const field = (name) => page.locator('[name="' + name + '"]').first();
+  const readState = () =>
+    page.evaluate(async () => {
+      const db = await new Promise((resolve) => {
+        const r = indexedDB.open("homestead-strength");
+        r.onsuccess = () => resolve(r.result);
+      });
+      try {
+        return await new Promise((resolve) => {
+          const r = db
+            .transaction("journal")
+            .objectStore("journal")
+            .get("state");
+          r.onsuccess = () => resolve(r.result);
+        });
+      } finally {
+        db.close();
+      }
+    });
+  await page.goto(url);
+  await heading("Set up your training");
+  await field("weights").fill("5, 6, 10");
+  await page.getByLabel("Spoken instructions").check();
+  await page.getByLabel("Countdown sounds").check();
+  await field("pull").fill("2");
+  await click("Save settings");
+  await heading("Today");
+  await page.reload();
+  await click("Settings");
+  assert.equal(await field("weights").inputValue(), "5, 6, 10");
+  await click("Library");
+  await page.getByText("Dips Between Chairs", { exact: true }).click();
+  await click("Today");
+  await click("Choose a program schedule");
+  await field("weeks").fill("8");
+  await field("frequency").fill("2");
+  await page.getByLabel("Wed", { exact: true }).uncheck();
+  assert.match(
+    await page.locator("#schedule-preview").innerText(),
+    /16 workouts/,
+  );
+  await click("Enroll in Foundation");
+  await heading("Today");
+  await page.waitForFunction(
+    () =>
+      navigator.serviceWorker.controller &&
+      document.querySelector("#connection")?.textContent.includes("offline"),
+  );
+  await click("Preview bodyweight workout");
+  await click("Begin workout");
+  await heading("Warm-up");
+  await click("Finish warm-up");
+  await heading("Push Up");
+  await page.reload();
+  await click("Resume workout");
+  await heading("Push Up");
+  await page.clock.fastForward(61000);
+  await page.waitForFunction(
+    () => document.querySelector("#count")?.textContent === "0:00",
+  );
+  assert.equal(await page.locator("#count").innerText(), "0:00");
+  assert.equal((await readState()).active.records.length, 0);
+  await field("actual").fill("7");
+  await click("Complete set");
+  await heading("Rest");
+  await click("Pause");
+  const frozen = await page.locator("#count").innerText();
+  await page.clock.fastForward(45000);
+  assert.equal(await page.locator("#count").innerText(), frozen);
+  await click("Resume");
+  await click("+15s rest");
+  await click("−15s rest");
+  await context.setOffline(true);
+  await page.reload();
+  await click("Resume workout");
+  await heading("Rest");
+  assert.equal((await readState()).active.records[0].actual, 7);
+  const untilRestEnds = await page.evaluate(
+    (deadline) => Math.max(0, deadline - Date.now()),
+    (await readState()).active.deadline,
+  );
+  await page.clock.fastForward(untilRestEnds + 1000);
+  await heading("Push Up");
+  await page.getByText("Substitute exercise", { exact: true }).click();
+  await click("Substitute remaining sets");
+  await heading("Kneeling Push Up");
+  const snapshot = (await readState()).active;
+  assert.equal(snapshot.records[0].exercise, "pushup");
+  assert.equal(snapshot.steps[1].exercise, "knee-pushup");
+  for (let n = snapshot.cursor; n < snapshot.steps.length; n++) {
+    await click("Complete set");
+    if (n + 1 < snapshot.steps.length) {
+      await heading("Rest");
+      await click("End rest");
+    }
+  }
+  await heading("Cooldown");
+  await field("notes").fill("Synthetic browser test");
+  await click("Finish workout");
+  await heading("Workout summary");
+  let state = await readState();
+  assert.equal(state.history.length, 1);
+  assert.equal(
+    state.enrollments[0].slots.some((x) => x.session),
+    false,
+  );
+  assert.equal(state.history[0].records.length, snapshot.steps.length);
+  console.log(
+    "PASS mobile setup, pacing, substitution, pause, offline reload and full standalone workout",
+  );
+  await context.setOffline(false);
+  await click("Today");
+  await click("Start workout");
+  await click("Begin workout");
+  await click("Finish warm-up");
+  const count = (await readState()).active.steps.length;
+  for (let i = 0; i < count; i++) {
+    if (!(await field("rir").isVisible()))
+      await page.getByText("Set feedback (optional)", { exact: true }).click();
+    await field("rir").selectOption("3");
+    await click("Complete set");
+    if (i + 1 < count) {
+      await heading("Rest");
+      await click("End rest");
+    }
+  }
+  await click("Finish workout");
+  await heading("Workout summary");
+  await click("Plan");
+  await click("Month view");
+  await click("Start a new enrollment");
+  await click("Enroll in Foundation");
+  await heading("Today");
+  state = await readState();
+  assert.deepEqual(
+    state.enrollments.map((e) => e.slots.length),
+    [16, 36],
+  );
+  assert.ok(state.enrollments[0].slots[0].session);
+  await click("Plan");
+  await page.locator("#view-enrollment").selectOption(state.enrollments[0].id);
+  await page
+    .getByText("8 weeks · 2 sessions per week · 16 workouts", { exact: true })
+    .waitFor();
+  await click("Today");
+  await click("Start workout");
+  await page
+    .getByText(/All targets met with reserve/)
+    .first()
+    .waitFor();
+  await click("History");
+  await heading("Exercise progress");
+  await click("Settings");
+  const download = async (name) => {
+    const promise = page.waitForEvent("download");
+    await click(name);
+    return readFile(await (await promise).path(), "utf8");
+  };
+  const backup = await download("Download JSON backup");
+  assert.equal(JSON.parse(backup).state.history.length, 2);
+  assert.match(await download("Export sets as CSV"), /Synthetic browser test/);
+  await field("file").setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await click("Restore backup");
+  await page.getByRole("alert").filter({ hasText: "Invalid" }).waitFor();
+  assert.equal((await readState()).history.length, 2);
+  for (let i = 0; i < 2; i++) {
+    await field("file").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(backup),
+    });
+    await click("Restore backup");
+    await heading("Today");
+    await click("Settings");
+  }
+  assert.equal((await readState()).history.length, 2);
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  console.log(
+    "PASS scheduled workout, next prescription, independent enrollments, CSV, validated restore and duplicate import",
+  );
+  const staleTab = await context.newPage();
+  await staleTab.goto(url);
+  await staleTab.getByRole("button", { name: "Settings", exact: true }).click();
+  await click("Today");
+  await click("Preview bodyweight workout");
+  await click("Begin workout");
+  await heading("Warm-up");
+  const activeId = (await readState()).active.id;
+  await staleTab.getByRole("button", { name: "Save settings" }).click();
+  await staleTab.getByRole("alert").filter({hasText:"Another tab"}).waitFor();
+  await staleTab.locator('[name="weights"]').fill("5, 6, 10, 12");
+  update = true;
+  await page.evaluate(async () => {
+    const r = await navigator.serviceWorker.ready;
+    await r.update();
+  });
+  await page.waitForFunction(
+    async () => !!(await navigator.serviceWorker.ready).waiting,
+  );
+  await heading("Warm-up");
+  assert.equal((await readState()).active.id, activeId);
+  await staleTab.locator("#update").waitFor();
+  assert.equal(await staleTab.locator('[name="weights"]').inputValue(), "5, 6, 10, 12");
+  await staleTab.close();
+  await page.close();
+  page = await context.newPage();
+  observe();
+  await page.goto(url);
+  await heading("Today");
+  assert.equal((await readState()).history.length, 2);
+  await click("Resume workout");
+  await heading("Warm-up");
+  assert.equal((await readState()).active.id, activeId);
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS production subpath, update lifecycle, preserved history and mobile width",
+  );
+  await context.close();
+  const fresh = await browser.newContext({ serviceWorkers: "block" });
+  page = await fresh.newPage();
+  observe();
+  // Install a real version-one database before the app opens.
+  await page.goto(url + "icon.svg");
+  const old = JSON.parse(backup).state;
+  delete old.lastBackup;
+  await page.evaluate(async (old) => {
+    await new Promise((resolve, reject) => {
+      const r = indexedDB.open("homestead-strength", 1);
+      r.onupgradeneeded = () =>
+        r.result.createObjectStore("journal").put(old, "state");
+      r.onerror = () => reject(r.error);
+      r.onsuccess = () => {
+        r.result.close();
+        resolve();
+      };
+    });
+  }, old);
+  malformed = true;
+  await page.goto(url);
+  await page.getByRole("button", { name: "Retry" }).waitFor();
+  malformed = false;
+  await click("Retry");
+  await heading("Today");
+  assert.equal((await readState()).lastBackup, 0);
+  assert.equal((await readState()).history.length, 2);
+  console.log(
+    "PASS real IndexedDB migration and recovery from malformed exercise data",
+  );
+} finally {
+  await browser?.close();
+  await new Promise((resolve) => server.close(resolve));
+}
