@@ -19,6 +19,14 @@
     <aside id="update" role="status" class="note" hidden></aside>
     <p id="message" role="alert"></p>
     <nav aria-label="Main navigation"></nav>
+    <dialog id="end-workout" aria-labelledby="end-question">
+      <p id="end-question">End this workout early and keep the sets already recorded?</p>
+      <form method="dialog" class="actions">
+        <button value="discard">Discard</button>
+        <button value="back" autofocus>Back</button>
+        <button value="keep" class="primary">OK</button>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

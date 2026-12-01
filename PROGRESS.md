@@ -32,6 +32,7 @@ The app runs from a production static build. Checkpoints 1–6 are implemented a
 
 ## Verification
 
+- The end-workout dialog offers Discard, Back and OK in all players. Discard clears the active session in one journal write. Back and Escape return to the current form, and OK saves the recorded sets through the existing finish action. Browser checks cover discarding a scheduled workout with a recorded set, preserving a rep edit on Back, and saving a partial workout on OK.
 - Circuit unit tests cover exact durations for every round count, optional phases, substitutions, pause, backup restore, late timer callbacks and Foundation isolation. The production Chromium test completed a round offline and verified the three countdown tones, zero tone, spoken next exercise, side-switch cue, history entry and unchanged calendar. The circuit also started successfully with a restored pre-circuit exercise catalog.
 - `npm test` passed **23 unit tests**, including shared pacing, automatic work-to-rest transitions, delayed rep confirmation, standalone defaults, substitutions, overrides and legacy intervals, 8 × 2 and 12 × 3 enrollments, rescheduling across a daylight-saving boundary, mid-program weekday changes, duration budgeting, progression cases, clock changes, backup validation and duplicate handling.
 - `npm run build` passed the TypeScript checks and produced a static release in `dist/`.

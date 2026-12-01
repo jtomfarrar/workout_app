@@ -380,6 +380,24 @@ try {
     .getByText(/All targets met with reserve/)
     .first()
     .waitFor();
+  await click("Begin workout");
+  await click("Finish warm-up");
+  await click("Finish set early");
+  await click("Confirm reps");
+  await click("End workout early");
+  const prompt = page.getByRole("dialog", {name: "End this workout early and keep the sets already recorded?"});
+  await prompt.waitFor();
+  assert.deepEqual(await prompt.getByRole("button").allTextContents(), ["Discard", "Back", "OK"]);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Back");
+  assert.equal((await readState()).active.records.length, 1);
+  await click("Discard");
+  await heading("Today");
+  await page.reload();
+  await heading("Today");
+  const discarded = await readState();
+  assert.equal(discarded.active, null);
+  assert.deepEqual(discarded.history, state.history);
+  assert.deepEqual(discarded.enrollments, state.enrollments);
   await click("History");
   await heading("Exercise progress");
   await click("Settings");
@@ -456,7 +474,25 @@ try {
   console.log(
     "PASS production subpath, update lifecycle, preserved history and mobile width",
   );
+  await click("Finish warm-up");
+  await click("Finish set early");
+  await field("actual").fill("8");
+  const beforeBack = await readState();
   await click("End workout early");
+  await click("Back");
+  assert.deepEqual(await readState(), beforeBack);
+  assert.equal(await field("actual").inputValue(), "8");
+  await click("End workout early");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({state: "hidden"});
+  await click("Confirm reps");
+  await click("End workout early");
+  await click("OK");
+  await heading("Workout summary");
+  const kept = (await readState()).history.at(-1);
+  assert.equal(kept.id, activeId);
+  assert.equal(kept.partial, true);
+  assert.deepEqual(kept.records.map(r => r.actual), [8]);
   await click("Back to Today");
   const calendar = (await readState()).enrollments;
   await context.setOffline(true);

@@ -47,6 +47,7 @@ import { circuitPreview, circuitPlayer } from "./circuit-view";
 const root = document.querySelector<HTMLElement>("#app")!,
   nav = document.querySelector("nav")!;
 const notice = document.querySelector<HTMLElement>("#message")!;
+const endDialog = document.querySelector<HTMLDialogElement>("#end-workout")!;
 let db: IDBDatabase,
   state: State,
   library: Map<string, Exercise>,
@@ -169,7 +170,7 @@ async function save(change: (s: State) => void) {
   change(next);
   state = await write(db, next);
 }
-document.addEventListener("submit", (event) => {
+root.addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.target as HTMLFormElement,
     f = new FormData(form);
@@ -394,9 +395,21 @@ document.addEventListener("click", (event) => {
       announce(false);
       void wake(true);
     } else if (action === "end") {
-      if (!confirm("End this workout and keep the sets already recorded?"))
-        return;
-      await end("");
+      endDialog.returnValue = "back";
+      endDialog.showModal();
+      schedulePlayerTick();
+      try {
+        await new Promise<void>(resolve => endDialog.addEventListener("close", () => resolve(), {once: true}));
+        if (endDialog.returnValue === "discard") {
+          await save(s => { s.active = null; });
+          page = "Today";
+          void wake(false);
+        } else if (endDialog.returnValue === "keep") {
+          await end("");
+        } else return;
+      } finally {
+        schedulePlayerTick();
+      }
     } else if (
       ["work", "rep-rest", "pause", "more", "less", "previous", "skip"].includes(action) &&
       state.active
@@ -503,7 +516,7 @@ let playerTimeout: number | undefined;
 function schedulePlayerTick() {
   window.clearTimeout(playerTimeout);
   const a = page === "Player" ? state.active : null;
-  const running = a && a.paused === null;
+  const running = a && a.paused === null && !endDialog.open;
   scheduleCountdown(running && state.settings?.sound && !document.hidden ? a.deadline : null);
   if (!running || (document.hidden && a.kind === "seven-minute")) return;
   const ms = (a.deadline ?? 0) - Date.now();
