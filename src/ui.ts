@@ -42,8 +42,10 @@ export function settingsForm(
   s: Settings,
   library: Map<string, Exercise>,
   first: boolean,
+  active = false,
 ) {
   return `<p class="eyebrow">Training profile</p><h1>${first ? "Set up your training" : "Settings"}</h1><form id="settings">
+    ${active ? '<fieldset disabled><legend>Training profile · editable after this workout</legend>' : ''}
     ${dayChecks(s.days)}<div class="fields">
     ${input("minutes", "Workout minutes", s.minutes, "number", 'min="5" max="240" required')}
     ${input("start", "Preferred start date", s.start, "date", "required")}
@@ -54,7 +56,10 @@ export function settingsForm(
     ${input("push", "Comfortable push-ups (optional)", s.push ?? "", "number", 'min="0" max="999"')}</div>
     <fieldset><legend>Available equipment</legend><div class="checks">${["bar", "step", "supports"].map((k) => check("gear", k, gearNames[k], s.gear.includes(k))).join("")}</div></fieldset>
     <details><summary>Exercises to avoid</summary><div class="checks">${[...library.values()].map((e) => check("avoid", e.id, e.name, s.avoid.includes(e.id))).join("")}</div></details>
-    <div class="checks">${check("speech", "yes", "Spoken instructions", s.speech)}${check("sound", "yes", "Countdown sounds", s.sound)}${check("reminders", "yes", "Backup reminders", s.reminders)}</div>
+    ${active ? '</fieldset>' : ''}
+    <fieldset><legend>Workout audio</legend><div class="checks">${check("speech", "yes", "Spoken instructions", s.speech)}${check("sound", "yes", "Countdown sounds", s.sound)}</div>
+    <div class="actions">${btn("test-tone","Test beep")}${btn("test-voice","Test voice")}</div><small id="audio-test" role="status">Try a sample, then save the sounds you want during workouts.</small></fieldset>
+    <div class="checks">${check("reminders", "yes", "Backup reminders", s.reminders)}</div>
     <button class="primary">Save settings</button></form>`;
 }
 export function settingsFrom(f: FormData): Settings {

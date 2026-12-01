@@ -40,7 +40,9 @@ The browser suite starts a temporary loopback server for the production build an
 
 ## Train
 
-For audible timing, enable **Countdown sounds** in Settings. Five short beeps count down the final five seconds of a timer, followed by a longer beep at zero. **Spoken instructions** can be switched on separately.
+New profiles start with **Countdown sounds** and **Spoken instructions** enabled. On your phone, open **Settings → Workout audio** and tap **Test beep** and **Test voice**. Select the sounds you want and tap **Save settings**. Existing profiles keep their saved choices. You can change the audio options during a workout.
+
+If Safari on iPhone is silent, try the samples with Silent Mode off and media volume up. Check whether audio is going to Bluetooth headphones. After a call or screen lock, return to the player and tap Resume if paused. Five short beeps count down the final five seconds of a timer, followed by a longer beep at zero.
 
 1. Save a training profile, including preferred days, units, available weights **per dumbbell**, and any exclusions. A blank capacity answer is fine. For pull-ups the app defaults to an alternative until you confirm a controlled rep.
 2. Choose **Foundation program** and enter weeks, weekly frequency, weekdays and start date. Check the first and last dates before enrolling. The calendar rotates A/B/C continuously. Moving a workout keeps its sequence position and pushes later workouts out when needed. Starting another enrollment keeps previous workouts and prescriptions in History.

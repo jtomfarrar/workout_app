@@ -114,8 +114,14 @@ try {
   await page.goto(url);
   await heading("Set up your training");
   await field("weights").fill("5, 6, 10");
-  await page.getByLabel("Spoken instructions").check();
-  await page.getByLabel("Countdown sounds").check();
+  assert.equal(await page.getByLabel("Spoken instructions").isChecked(), true);
+  assert.equal(await page.getByLabel("Countdown sounds").isChecked(), true);
+  await click("Test beep");
+  await page.getByText(/could not start the beep/).waitFor();
+  await click("Test voice");
+  await page.getByText(/could not play the voice sample/).waitFor();
+  await page.getByLabel("Spoken instructions").uncheck();
+  await page.getByLabel("Countdown sounds").uncheck();
   await page.getByLabel("Secured, load-rated dip / row supports").check();
   await field("pull").fill("2");
   await click("Save settings");
@@ -123,6 +129,12 @@ try {
   await page.reload();
   await click("Settings");
   assert.equal(await field("weights").inputValue(), "5, 6, 10");
+  assert.equal(await page.getByLabel("Spoken instructions").isChecked(), false);
+  assert.equal(await page.getByLabel("Countdown sounds").isChecked(), false);
+  await page.getByLabel("Spoken instructions").check();
+  await page.getByLabel("Countdown sounds").check();
+  await click("Save settings");
+  await heading("Today");
   await click("Library");
   await page.getByText("Dips Between Chairs", { exact: true }).click();
   await click("Today");
@@ -171,9 +183,13 @@ try {
     window.spoken = [];
     Object.defineProperty(window, "AudioContext", {
       value: class {
-        state = "running";
+        state = "suspended";
         currentTime = 0;
-        resume() { return Promise.resolve(); }
+        constructor() { window.testAudio = this; }
+        async resume() {
+          await new Promise(resolve => setTimeout(resolve, 80));
+          this.state = "running";
+        }
         createGain() { return { gain: {}, connect() {}, disconnect() {} }; }
         createOscillator() {
           return {
@@ -189,8 +205,18 @@ try {
       value: { cancel() {}, speak(utterance) { window.spoken.push(utterance.text); } },
     });
   });
+  await click("Settings");
+  assert.equal(await field("weights").isDisabled(), true);
+  await click("Test beep");
+  await page.waitForFunction(() => window.tones.some(([, duration]) => duration === 0.55));
+  await click("Test voice");
+  assert.ok(await page.evaluate(() => window.spoken.includes("Workout voice is ready.")));
+  await click("Save settings");
+  await heading("Today");
+  await page.evaluate(() => { window.testAudio.state = "interrupted"; window.tones.length = 0; });
   await click("Resume workout");
   await heading("Rest");
+  await page.waitForFunction(() => window.testAudio.state === "running" && window.tones.length > 0);
   assert.equal((await readState()).active.pendingRepSeconds, 45);
   await field("actual").fill("7");
   await click("+15s rest");

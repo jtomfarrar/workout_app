@@ -40,7 +40,7 @@ import {
 import { day, addDays, reschedule, changeDays } from "./scheduler";
 import { historyView, summary } from "./history";
 import { backup, csv, download, restore } from "./backup";
-import { beep, speak, unlock, wake, offline } from "./services";
+import { beep, speak, tapTone, unlock, wake, offline } from "./services";
 
 const root = document.querySelector<HTMLElement>("#app")!,
   nav = document.querySelector("nav")!;
@@ -105,7 +105,7 @@ function render() {
   if (page === "Library") root.innerHTML = libraryView(library);
   else if (!state.settings || page === "Settings")
     root.innerHTML =
-      settingsForm(state.settings ?? defaults(), library, !state.settings) +
+      settingsForm(state.settings ?? defaults(), library, !state.settings, !!state.active) +
       backupPanel();
   else if (page === "Today")
     root.innerHTML = todayView(state, programs, library);
@@ -167,11 +167,9 @@ document.addEventListener("submit", (event) => {
     f = new FormData(form);
   void eventTask(async () => {
     if (form.id === "settings") {
-      if (state.active)
-        throw Error(
-          "Finish the active workout before changing equipment or units.",
-        );
-      const settings = settingsFrom(f);
+      const settings = state.active && state.settings
+        ? {...state.settings, speech:f.has("speech"), sound:f.has("sound"), reminders:f.has("reminders")}
+        : settingsFrom(f);
       await save((s) => {
         s.settings = settings;
       });
@@ -322,6 +320,24 @@ document.addEventListener("click", (event) => {
   const action = (event.target as Element).closest<HTMLElement>("[data-act]")
     ?.dataset.act;
   if (!action) return;
+  if (action === "test-tone" || action === "test-voice") {
+    const status = document.querySelector<HTMLElement>("#audio-test")!;
+    const hint = "If silent, turn off Silent Mode and raise the media volume.";
+    if (action === "test-tone") {
+      status.textContent = "Listen for a beep. " + hint;
+      void tapTone({sound:true}, 0.55).then(played => {
+        if (!played && status.textContent?.startsWith("Listen for a beep"))
+          status.textContent = "The browser could not start the beep. Tap Test beep to retry.";
+      });
+    } else {
+      status.textContent = "Listen for the voice sample. " + hint;
+      speak({speech:true}, "Workout voice is ready.", () => {
+        if (status.textContent?.startsWith("Listen for the voice"))
+          status.textContent = "The browser could not play the voice sample. Tap Test voice to retry.";
+      });
+    }
+    return;
+  }
   void eventTask(async () => {
     if (action.startsWith("page:")) {
       page = action.slice(5);
@@ -338,7 +354,8 @@ document.addEventListener("click", (event) => {
         scheduled = mode === "scheduled",
         e = current(state);
       const d = draft(t, programs, library, settings, state.history, overrides);
-      unlock(settings);
+      void tapTone(settings);
+      speak(settings, "Starting workout. Begin your warm-up.");
       await save((s) => {
         s.active = start(
           label(t, programs),
@@ -351,10 +368,10 @@ document.addEventListener("click", (event) => {
       });
       page = "Player";
       void wake(true);
-      announce();
     } else if (action === "resume") {
       page = "Player";
-      unlock(state.settings!);
+      void tapTone(state.settings!);
+      announce(false);
       void wake(true);
     } else if (action === "end") {
       if (!confirm("End this workout and keep the sets already recorded?"))
@@ -369,6 +386,7 @@ document.addEventListener("click", (event) => {
         !confirm("Reopen the previous set and replace its recorded result?")
       )
         return;
+      if (action !== "pause" || state.active.paused !== null) void unlock(state.settings!);
       await save((s) => {
         const a = s.active!;
         if (action === "work") beginWork(a);
@@ -516,7 +534,8 @@ function tick() {
   }
 }
 document.addEventListener("visibilitychange", () => {
-  if (page === "Player" && state?.active) {
+  if (document.visibilityState === "visible" && page === "Player" && state?.active) {
+    if (state.active.paused === null) void unlock(state.settings!);
     void wake(true);
     tick();
   }

@@ -33,8 +33,8 @@ export function defaults(): Settings {
     pull: null,
     push: null,
     avoid: [],
-    speech: false,
-    sound: false,
+    speech: true,
+    sound: true,
     reminders: true,
     start: dateKey(),
   };
