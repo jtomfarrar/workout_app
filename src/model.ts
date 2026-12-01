@@ -58,6 +58,7 @@ export type Template = "A" | "B" | "C";
 export interface Programs {
   pairs?: Partial<Record<Template, number[]>>;
   version: number;
+  setPace: number;
   warmup: number;
   cooldown: number;
   transition: number;
@@ -66,7 +67,8 @@ export interface Programs {
   bodyweight: {
     name: string;
     exercises: string[];
-    pace: number;
+    repTargets?: { default: number } & Record<string, number>;
+    pace?: number;
     rest: number;
     maxSets: number;
   };
@@ -124,6 +126,8 @@ export interface Session {
   paused: number | null;
   pausedMs: number;
   cursor: number;
+  /** Elapsed work time for the rep set awaiting confirmation during rest. */
+  pendingRepSeconds?: number;
   steps: Step[];
   records: Entry[];
   cooldown: number;
@@ -183,6 +187,10 @@ export function catalog(raw: Exercise[]) {
   return map;
 }
 export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
+  const targets = p.bodyweight.repTargets;
+  if (targets !== undefined && (!targets || !Number.isInteger(targets.default) || targets.default < 1 ||
+      Object.values(targets).some(n => !Number.isInteger(n) || n < targets.default)))
+    throw Error("Invalid standalone rep targets.");
   const lists = [
     p.foundation.A,
     p.foundation.B,
@@ -220,11 +228,29 @@ export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
       p.cooldown,
       p.transition,
       p.adjustment,
-      p.bodyweight.pace,
+      // Backups written before shared pacing always contain bodyweight.pace.
+      p.setPace ?? p.bodyweight.pace,
+      p.bodyweight.pace ?? p.setPace,
       p.bodyweight.rest,
       p.bodyweight.maxSets,
     ].every((n) => Number.isInteger(n) && n > 0)
   )
     throw Error("Training program definitions are invalid.");
   return p;
+}
+
+// Old backups embed their program definitions. Upgrade their original defaults
+// for future previews while keeping customized intervals and session snapshots.
+export function upgradePrograms(p: Programs, bundled: Programs): Programs {
+  const home = p.bodyweight;
+  return {
+    ...p,
+    setPace: p.setPace ?? bundled.setPace,
+    bodyweight: home.repTargets ? home : {
+      ...home,
+      repTargets: bundled.bodyweight.repTargets,
+      pace: home.pace === 60 ? bundled.bodyweight.pace : home.pace,
+      rest: home.rest === 30 ? bundled.bodyweight.rest : home.rest,
+    },
+  };
 }

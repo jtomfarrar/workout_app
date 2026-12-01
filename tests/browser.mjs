@@ -136,6 +136,7 @@ try {
       document.querySelector("#connection")?.textContent.includes("offline"),
   );
   await click("Preview bodyweight workout");
+  await page.getByText(/× 25 reps · 0:45 set timer · 15s rest/).first().waitFor();
   await click("Begin workout");
   await heading("Warm-up");
   await click("Finish warm-up");
@@ -143,15 +144,12 @@ try {
   await page.reload();
   await click("Resume workout");
   await heading("Push Up");
-  await page.clock.fastForward(61000);
-  await page.waitForFunction(
-    () => document.querySelector("#count")?.textContent === "0:00",
-  );
-  assert.equal(await page.locator("#count").innerText(), "0:00");
-  assert.equal((await readState()).active.records.length, 0);
-  await field("actual").fill("7");
-  await click("Complete set");
+  await page.clock.fastForward(46000);
   await heading("Rest");
+  assert.equal(await field("actual").inputValue(), "15");
+  assert.equal((await readState()).active.records.length, 0);
+  const rest = (await readState()).active;
+  assert.equal(rest.deadline - rest.since, 15000);
   await click("Pause");
   const frozen = await page.locator("#count").innerText();
   await page.clock.fastForward(45000);
@@ -163,12 +161,15 @@ try {
   await page.reload();
   await click("Resume workout");
   await heading("Rest");
-  assert.equal((await readState()).active.records[0].actual, 7);
+  assert.equal((await readState()).active.pendingRepSeconds, 45);
   const untilRestEnds = await page.evaluate(
     (deadline) => Math.max(0, deadline - Date.now()),
     (await readState()).active.deadline,
   );
   await page.clock.fastForward(untilRestEnds + 1000);
+  await heading("Rest");
+  await field("actual").fill("7");
+  await click("Confirm reps");
   await heading("Push Up");
   await page.getByText("Substitute exercise", { exact: true }).click();
   await click("Substitute remaining sets");
@@ -177,11 +178,9 @@ try {
   assert.equal(snapshot.records[0].exercise, "pushup");
   assert.equal(snapshot.steps[1].exercise, "knee-pushup");
   for (let n = snapshot.cursor; n < snapshot.steps.length; n++) {
-    await click("Complete set");
-    if (n + 1 < snapshot.steps.length) {
-      await heading("Rest");
-      await click("End rest");
-    }
+    await click("Finish set early");
+    await click("Confirm reps");
+    await click("End rest");
   }
   await heading("Cooldown");
   await field("notes").fill("Synthetic browser test");
@@ -202,13 +201,21 @@ try {
   await click("Start workout");
   await click("Begin workout");
   await click("Finish warm-up");
-  const count = (await readState()).active.steps.length;
+  await page.getByText("Until rest", {exact:true}).waitFor();
+  const scheduled = (await readState()).active;
+  assert.equal(scheduled.deadline - scheduled.since, 45000);
+  await page.clock.fastForward(46000);
+  await heading("Rest");
+  assert.equal((await readState()).active.records.length, 0);
+  const count = scheduled.steps.length;
   for (let i = 0; i < count; i++) {
+    const reps = scheduled.steps[i].type === "reps";
+    if (i && reps) await click("Finish set early");
     if (!(await field("rir").isVisible()))
       await page.getByText("Set feedback (optional)", { exact: true }).click();
     await field("rir").selectOption("3");
-    await click("Complete set");
-    if (i + 1 < count) {
+    await click(reps ? "Confirm reps" : "Complete set");
+    if (reps || i + 1 < count) {
       await heading("Rest");
       await click("End rest");
     }

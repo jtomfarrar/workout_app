@@ -56,7 +56,11 @@ function enter(
   s.deadline = seconds === null ? null : now + seconds * 1000;
 }
 export function beginWork(s: Session, now = Date.now()) {
-  if (s.paused !== null || !["rest", "warmup"].includes(s.phase)) return;
+  if (s.paused !== null || s.pendingRepSeconds !== undefined || !["rest", "warmup"].includes(s.phase)) return;
+  if (s.cursor === s.steps.length) {
+    enter(s, "cooldown", s.cooldown, now);
+    return;
+  }
   const step = s.steps[s.cursor];
   enter(
     s,
@@ -64,6 +68,15 @@ export function beginWork(s: Session, now = Date.now()) {
     step.pace || (step.type === "seconds" ? step.work : null),
     now,
   );
+}
+export function beginRepRest(s: Session, now = Date.now()) {
+  if (s.paused !== null || s.phase !== "work") return;
+  const step = s.steps[s.cursor];
+  if (step.type !== "reps") return;
+  // A delayed callback or reload can observe the transition after both timers expired.
+  const end = Math.max(s.since, Math.min(s.deadline ?? now, now));
+  s.pendingRepSeconds = Math.floor((end - s.since) / 1000);
+  enter(s, "rest", step.rest, end);
 }
 export function togglePause(s: Session, now = Date.now()) {
   if (s.phase === "done") return;
@@ -87,8 +100,10 @@ export function record(
   values: Pick<Entry, "actual" | "weight" | "rir" | "pain" | "skipped">,
   now = Date.now(),
 ) {
-  if (s.phase !== "work" || s.paused !== null || index !== s.cursor) return;
+  const pending = s.phase === "rest" && s.pendingRepSeconds !== undefined;
+  if ((!pending && s.phase !== "work") || s.paused !== null || index !== s.cursor) return;
   const step = s.steps[index];
+  if (!pending && step.type === "reps" && !values.skipped) return;
   if (
     values.actual !== null &&
     (!Number.isInteger(values.actual) || values.actual < 0)
@@ -104,15 +119,19 @@ export function record(
   s.records.push({
     ...step,
     ...values,
-    elapsed: Math.max(0, Math.floor((now - s.since) / 1000)),
+    elapsed: s.pendingRepSeconds ?? Math.max(0, Math.floor((now - s.since) / 1000)),
   });
   s.cursor++;
-  if (s.cursor === s.steps.length) enter(s, "cooldown", s.cooldown, now);
+  if (pending) {
+    delete s.pendingRepSeconds;
+    if (remaining(s, now) === 0) beginWork(s, now);
+  } else if (s.cursor === s.steps.length) enter(s, "cooldown", s.cooldown, now);
   else enter(s, "rest", step.rest, now);
 }
 export function previous(s: Session, now = Date.now()) {
   if (s.paused !== null || s.phase === "done" || !s.records.length) return;
   s.records.pop();
+  delete s.pendingRepSeconds;
   s.cursor = s.records.length;
   s.phase = "rest";
   beginWork(s, now);
@@ -123,6 +142,7 @@ export function finish(state: State, notes: string, now = Date.now()) {
   if (s.paused !== null) togglePause(s, now);
   s.ended = now;
   s.phase = "done";
+  delete s.pendingRepSeconds;
   s.deadline = null;
   s.notes = notes;
   s.partial = s.cursor < s.steps.length || s.records.some((r) => r.skipped);

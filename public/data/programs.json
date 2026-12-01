@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "setPace": 45,
   "warmup": 240,
   "cooldown": 60,
   "transition": 10,
@@ -23,8 +24,8 @@
       "calf",
       "chin"
     ],
-    "pace": 60,
-    "rest": 30,
+    "repTargets": { "default": 10, "pushup": 15, "situp": 25 },
+    "rest": 15,
     "maxSets": 5
   }
 }

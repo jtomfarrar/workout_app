@@ -2,6 +2,7 @@ import "./style.css";
 import {
   catalog,
   validatePrograms,
+  upgradePrograms,
   defaults,
   dateKey,
   type State,
@@ -28,6 +29,7 @@ import {
   start,
   record,
   beginWork,
+  beginRepRest,
   togglePause,
   adjustRest,
   finish,
@@ -46,6 +48,7 @@ const notice = document.querySelector<HTMLElement>("#message")!;
 let db: IDBDatabase,
   state: State,
   library: Map<string, Exercise>,
+  bundledPrograms: Programs,
   programs: Programs;
 let page = "Today",
   busy = false;
@@ -346,7 +349,7 @@ document.addEventListener("click", (event) => {
         return;
       await end("");
     } else if (
-      ["work", "pause", "more", "less", "previous", "skip"].includes(action) &&
+      ["work", "rep-rest", "pause", "more", "less", "previous", "skip"].includes(action) &&
       state.active
     ) {
       if (
@@ -357,6 +360,7 @@ document.addEventListener("click", (event) => {
       await save((s) => {
         const a = s.active!;
         if (action === "work") beginWork(a);
+        if (action === "rep-rest") beginRepRest(a);
         if (action === "pause") togglePause(a);
         if (action === "more" || action === "less")
           adjustRest(a, action === "more" ? 15 : -15);
@@ -413,7 +417,7 @@ function announce() {
     a.phase === "work"
       ? step.name + ", set " + step.set + ". " + step.target + " " + step.type
       : a.phase === "rest"
-        ? "Rest for " + remaining(a) + " seconds"
+        ? "Rest for " + remaining(a) + " seconds." + (a.pendingRepSeconds !== undefined ? " Confirm your reps." : "")
         : a.phase;
   cue(state.settings!, text);
 }
@@ -442,7 +446,15 @@ function tick() {
   if (time) time.textContent = clock(elapsed(a));
   if (!timer) return;
   timer.textContent = clock(seconds);
-  if (a.phase === "rest" && seconds === 0) {
+  if (seconds === 0 && a.phase === "work" && a.steps[a.cursor].type === "reps") {
+    void eventTask(async () => {
+      await save(s => beginRepRest(s.active!));
+      announce();
+      render();
+    });
+    return;
+  }
+  if (a.phase === "rest" && seconds === 0 && a.pendingRepSeconds === undefined) {
     void eventTask(async () => {
       await save((s) => beginWork(s.active!));
       announce();
@@ -458,7 +470,7 @@ function tick() {
         ? "Ten seconds remaining"
         : a.phase === "work"
           ? "Time reached. Finish your set and confirm."
-          : "Time reached";
+          : a.pendingRepSeconds !== undefined ? "Rest finished. Confirm your reps to continue." : "Time reached";
     cue(state.settings!, message);
     if (seconds === 0) {
       const el = document.querySelector("#timer-label");
@@ -475,7 +487,7 @@ document.addEventListener("visibilitychange", () => {
 function applyInstalled() {
   if (state.installed) {
     library = catalog(state.installed.exercises);
-    programs = validatePrograms(state.installed.programs, library);
+    programs = validatePrograms(upgradePrograms(state.installed.programs, bundledPrograms), library);
   }
 }
 async function init() {
@@ -485,7 +497,7 @@ async function init() {
     return response.json();
   };
   library = catalog(await json("exercises"));
-  programs = validatePrograms(await json("programs"), library);
+  bundledPrograms = programs = validatePrograms(await json("programs"), library);
   db = await openDatabase();
   state = await read(db);
   applyInstalled();

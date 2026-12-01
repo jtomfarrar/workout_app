@@ -5,13 +5,14 @@ import {
   catalog,
   defaults,
   empty,
+  upgradePrograms,
   type Exercise,
   type Entry,
   type Template,
 } from "../src/model";
 import { draft, estimate, recommend, fatigue } from "../src/training";
 import { day, enroll, reschedule, changeDays } from "../src/scheduler";
-import { start, beginWork, record, finish } from "../src/engine";
+import { start, beginWork, beginRepRest, record, finish } from "../src/engine";
 import { backup, restore, csv } from "../src/backup";
 const lib = catalog(exercises as Exercise[]),
   settings = {
@@ -54,16 +55,49 @@ test("invalid and leap dates, recovery spacing and changed weekdays", () => {
 test("time budget includes both sides, transitions, adjustment and rest", () => {
   const d = draft("B", p, lib, settings, []),
     row = d.steps.find((x) => x.exercise === "db-row")!;
-  expect(row.work).toBe(row.target * 3 * 2);
+  expect(row.eachSide).toBe(true);
+  expect(row.work).toBe(45); // Both sides share the timed rep set.
+  const hold = draft("B", p, lib, settings, [], {4: {target: 30}}).steps.find(x=>x.exercise==="side-plank")!;
+  expect(hold.work).toBe(60);
   expect(estimate([row], p)).toBe(
-    p.warmup + p.cooldown + row.work + p.transition + p.adjustment,
+    p.warmup + p.cooldown + row.work + row.rest + p.transition + p.adjustment,
   );
   const short = draft("home", p, lib, { ...settings, minutes: 10 }, []);
   expect(short.steps).toHaveLength(9);
   expect(estimate(short.steps, p)).toBeGreaterThan(600);
   const home = draft("home", p, lib, settings, []);
   expect(estimate(home.steps, p)).toBeLessThanOrEqual(1800);
-  expect(home.steps.every((s) => s.pace === 60 && s.rest === 30)).toBe(true);
+  expect(home.steps.every((s) => s.work === 45 && s.pace === 45 && s.rest === 15)).toBe(true);
+});
+test("standalone rep defaults follow the performed exercise and allow lower overrides", () => {
+  const profile = {...settings, push: 4, gear: [...settings.gear, "supports"]};
+  const {steps} = draft("home", p, lib, profile, []);
+  expect(steps.filter(x=>x.set === 1).map(x=>x.target)).toEqual([15,10,10,25,10,10,10,10,10]);
+  const adjusted = draft("home", p, lib, profile, [], {
+    0: { exercise: "knee-pushup" }, 3: {target: 7}, 4: {exercise:"plank"}
+  }).steps;
+  expect(adjusted.find(x=>x.slot===0)?.target).toBe(10);
+  expect(adjusted.find(x=>x.slot===3)?.target).toBe(7);
+  expect(adjusted.find(x=>x.slot===4)?.target).toBe(lib.get("plank")!.range[0]);
+  expect(draft("C", p, lib, profile, []).steps.find(x=>x.exercise==="pushup")?.target).toBe(4);
+});
+test("old program backups gain new standalone defaults while preserving custom intervals", () => {
+  const legacy = {...p, bodyweight:{...p.bodyweight, repTargets:undefined, pace:60, rest:30}};
+  Reflect.deleteProperty(legacy, "setPace");
+  expect(upgradePrograms(legacy,p).setPace).toBe(45);
+  expect(upgradePrograms(legacy,p).bodyweight).toEqual(p.bodyweight);
+  expect(upgradePrograms({...legacy, bodyweight:{...legacy.bodyweight,pace:50,rest:20}},p).bodyweight)
+    .toMatchObject({pace:50,rest:20,repTargets:p.bodyweight.repTargets});
+});
+test("every Foundation set uses the shared pace and the exercise's own rest", () => {
+  for (const template of ["A", "B", "C"] as const) {
+    const steps = draft(template, p, lib, settings, []).steps;
+    for (const step of steps) {
+      expect(step.pace).toBe(45);
+      expect(step.work).toBeGreaterThanOrEqual(45);
+      expect(step.rest).toBe(lib.get(step.exercise)!.rest);
+    }
+  }
 });
 test("capacity, equipment, exclusions and substitution preserve appropriate targets", () => {
   const s = { ...settings, pull: 0, avoid: ["pushup"] };
@@ -85,6 +119,7 @@ function exposure(
   const step = { ...draft("A", p, lib, settings, []).steps[0], target: 12 };
   const h = start("Test", [step], 0, 0, null, null, 0);
   beginWork(h, 10);
+  beginRepRest(h, 45);
   record(
     h,
     0,

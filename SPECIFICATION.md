@@ -276,7 +276,7 @@ Provide large, easily accessible controls:
 - Previous step.
 - End workout.
 
-For repetition-based exercises, the user should indicate when a set is complete. Do not automatically advance based on an assumed repetition cadence.
+In both Foundation and standalone workouts, use a 45-second default set timer. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. Advance when rest has ended and the user has confirmed their reps. Never infer a rep count from time.
 
 For timed exercises and rest intervals, automatic advancement may be enabled.
 

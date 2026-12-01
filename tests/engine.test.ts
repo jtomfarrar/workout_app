@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   start,
   beginWork,
+  beginRepRest,
   record,
   togglePause,
   remaining,
@@ -60,31 +61,40 @@ test("unilateral timed holds use a separate duration target and recorded actual"
     eachSide: true,
   });
 });
-test("pacing expiry waits, replay is idempotent, reload and pause preserve rest", () => {
+test("rest starts at rep expiry, confirmation keeps its deadline, reload and pause preserve rest", () => {
   let s = start("Home", [step, { ...step, set: 2 }], 240, 60, null, null, 0);
   beginWork(s, 1000);
   s = JSON.parse(JSON.stringify(s));
   expect(remaining(s, 62000)).toBe(0);
   expect(s.records).toHaveLength(0);
+  beginRepRest(s, 62000);
+  expect(s.since).toBe(61000);
+  expect(s.pendingRepSeconds).toBe(60);
   record(s, 0, values, 63000);
   record(s, 0, values, 64000);
   s = JSON.parse(JSON.stringify(s));
-  expect(remaining(s, 73000)).toBe(20);
+  expect(remaining(s, 73000)).toBe(18);
   togglePause(s, 73000);
-  expect(remaining(s, 99000)).toBe(20);
+  expect(remaining(s, 99000)).toBe(18);
   togglePause(s, 100000);
   adjustRest(s, 15, 100000);
-  expect(remaining(s, 101000)).toBe(34);
+  expect(remaining(s, 101000)).toBe(32);
   beginWork(s, 101000);
+  beginRepRest(s, 103000);
   record(s, 1, values, 104000);
-  expect(s.phase).toBe("cooldown");
+  expect(s.phase).toBe("rest");
+  expect(s.records[1].elapsed).toBe(2);
   previous(s, 105000);
   expect(s.records).toHaveLength(1);
-  record(s, 1, values, 106000);
+  beginRepRest(s, 106000);
+  beginWork(s, 145000);
+  expect(s.phase).toBe("rest");
+  record(s, 1, values, 145000);
+  expect(s.phase).toBe("cooldown");
   const state = empty();
   state.active = s;
-  finish(state, "Done", 110000);
-  finish(state, "", 111000);
+  finish(state, "Done", 150000);
+  finish(state, "", 151000);
   expect(state.history).toHaveLength(1);
   expect(state.history[0].records).toHaveLength(2);
 });

@@ -179,7 +179,7 @@ export function previewView(
       const e = lib.get(x.exercise)!,
         orig = lib.get(x.original)!;
       return `<section><h3>${esc(x.name)}</h3>${e.id !== orig.id ? `<p>Replacing ${esc(orig.name)}${orig.pattern !== e.pattern ? " with a different movement pattern" : ""}.</p>` : ""}
-    <p>${x.sets} × ${x.target} ${x.type}${x.eachSide ? " per side" : ""} · ${x.pace ? clock(x.pace) + " pacing cue · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
+    <p>${x.sets} × ${x.target} ${x.type}${x.eachSide ? " per side" : ""} · ${x.pace ? clock(x.pace) + " set timer · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
     <details><summary>Adjust ${esc(x.name)}</summary><form class="override" data-slot="${x.slot}">
     <label>Exercise<select name="exercise">${alternatives(
       x.original,
@@ -211,8 +211,9 @@ export function player(
       : s.phase === "warmup"
         ? "Warm-up"
         : "Cooldown";
-  const next = s.steps[work ? s.cursor + 1 : s.cursor];
-  const pending = s.steps.slice(s.cursor);
+  const confirming = rest && s.pendingRepSeconds !== undefined;
+  const next = s.steps[work || confirming ? s.cursor + 1 : s.cursor];
+  const pending = s.steps.slice(s.cursor + (confirming ? 1 : 0));
   let expected = estimate(pending, p) - p.warmup;
   if (s.phase === "warmup" || rest) expected += remaining(s);
   if (work)
@@ -228,18 +229,19 @@ export function player(
     ${work ? `<p class="target">${step.target} ${step.type}${step.eachSide ? " per side" : ""} · ${step.load === "bodyweight" ? "Bodyweight" : step.weight + " " + step.unit + (step.load === "pair" ? " each" : " · one dumbbell")}</p><p>Set ${step.set} of ${step.sets} · Rest ${step.rest}s</p><p>${esc(lib.get(step.exercise)?.instructions)}</p>` : ""}
     ${s.phase === "warmup" ? "<p>Move easily through arm circles, hip hinges and bodyweight squats.</p>" : ""}
     ${s.phase === "cooldown" ? "<p>Ease out of the session with comfortable movement and breathing.</p>" : ""}
-    ${s.deadline !== null ? `<div class="timer" id="count">${clock(remaining(s))}</div><p id="timer-label">${paused ? "Paused" : work && step.pace ? "Pacing cue" : "Time remaining"}</p>` : ""}
+    ${s.deadline !== null ? `<div class="timer" id="count">${clock(remaining(s))}</div><p id="timer-label">${paused ? "Paused" : work && step.type === "reps" ? "Until rest" : confirming && remaining(s) === 0 ? "Rest finished. Confirm your reps to continue." : "Time remaining"}</p>` : ""}
     ${
-      !paused && work
-        ? `<form id="record" data-cursor="${s.cursor}"><div class="fields">${input("actual", step.type === "reps" ? "Actual reps" : "Seconds held per side", step.target, "number", 'min="0" max="9999" required')}
+      !paused && (confirming || (work && step.type === "seconds"))
+        ? `<form id="record" data-cursor="${s.cursor}">${confirming ? `<h2>${esc(step.name)} · Set ${step.set}</h2>` : ""}<div class="fields">${input("actual", step.type === "reps" ? "Actual reps" : "Seconds held per side", step.target, "number", 'min="0" max="9999" required')}
     ${step.load !== "bodyweight" ? `<label>Actual weight per dumbbell<select name="weight">${settings.weights.map((w) => opt(String(w), w + " " + step.unit, w === step.weight)).join("")}</select></label>` : ""}
     </div><${step.set === step.sets ? "fieldset" : "details"}>${step.set === step.sets ? "<legend>Set feedback (optional)</legend>" : "<summary>Set feedback (optional)</summary>"}
     <label>Reps in reserve<select name="rir"><option value="">Unrated</option>${[0, 1, 2, 3, 4, 5].map((x) => opt(String(x), String(x), false)).join("")}</select></label>
     <div class="checks">${check("pain", "yes", "Pain or unusual discomfort", false)}</div></${step.set === step.sets ? "fieldset" : "details"}>
-    <button class="primary">Complete set</button></form>`
+    <button class="primary">${confirming ? "Confirm reps" : "Complete set"}</button></form>`
         : ""
     }
-    ${!paused && ["warmup", "rest"].includes(s.phase) ? btn("work", rest ? "End rest" : "Finish warm-up", true) : ""}
+    ${!paused && work && step.type === "reps" ? btn("rep-rest", "Finish set early", true) : ""}
+    ${!paused && !confirming && ["warmup", "rest"].includes(s.phase) ? btn("work", rest ? "End rest" : "Finish warm-up", true) : ""}
     ${s.phase === "cooldown" && !paused ? `<form id="finish"><label>Workout notes<textarea name="notes"></textarea></label><button class="primary">Finish workout</button></form>` : ""}
     <div class="actions">${btn("pause", paused ? "Resume" : "Pause")}${!paused && work ? btn("skip", "Skip set") : ""}${rest ? btn("less", "−15s rest") + btn("more", "+15s rest") : ""}
     ${s.records.length && !paused ? btn("previous", "Previous set") : ""}</div>

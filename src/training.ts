@@ -39,19 +39,21 @@ export function recommend(
   s: Settings,
   history: Session[],
   now = Date.now(),
+  repFloor = 0,
 ) {
   const weights = s.weights;
-  const min = e.range[0],
-    max = e.range[1],
+  const min = Math.max(e.range[0], repFloor),
+    // Keep room for the existing rep progression when a workout raises the range.
+    max = repFloor > e.range[1] ? min + (e.range[1] - e.range[0]) : e.range[1],
     loaded = e.load !== "bodyweight";
   const initial =
     e.id === "pushup" && s.push !== null
-      ? Math.max(1, Math.min(min, s.push))
+      ? Math.max(1, repFloor, Math.min(min, s.push))
       : min;
   const base = {
     target: initial,
     weight: loaded ? (weights[0] ?? 0) : 0,
-    reason: "Start conservatively and adjust to a comfortable target.",
+    reason: repFloor ? "Standalone rep target. Adjust it in the workout preview." : "Start conservatively and adjust to a comfortable target.",
   };
   const exposures = history
     .map((h) => ({ h, rows: h.records.filter((r) => r.exercise === e.id) }))
@@ -67,9 +69,9 @@ export function recommend(
         "Equipment or units changed. Confirm a comfortable available weight.",
     };
   const keep = {
-    target: r.target,
+    target: Math.max(r.target, repFloor),
     weight: r.weight,
-    reason:
+    reason: r.target < repFloor ? base.reason :
       "Repeat the last prescription until performance and reserve support a change.",
   };
   if (last.rows.some((x) => x.pain))
@@ -137,7 +139,7 @@ export function recommend(
   }
   return {
     ...keep,
-    target: Math.min(max, r.target + (e.type === "seconds" ? 5 : 1)),
+    target: Math.max(repFloor, Math.min(max, r.target + (e.type === "seconds" ? 5 : 1))),
     reason: "All targets met with reserve. Try a small target increase.",
   };
 }
@@ -182,7 +184,8 @@ export function draft(
       missing.push(lib.get(original)!.name);
       return;
     }
-    const rec = recommend(e, s, history),
+    const targets = home && e.type === "reps" ? p.bodyweight.repTargets : undefined;
+    const rec = recommend(e, s, history, Date.now(), targets?.[e.id] ?? targets?.default),
       target = o.target ?? rec.target,
       weight = o.weight ?? rec.weight;
     if (
@@ -193,7 +196,8 @@ export function draft(
     )
       throw Error("Choose a valid target and an available weight.");
     const sets = o.sets ?? (home ? 1 : 2),
-      pace = home ? p.bodyweight.pace : 0;
+      pace = home ? (p.bodyweight.pace ?? p.setPace) : p.setPace;
+    const work = e.type === "seconds" ? Math.max(pace, target * (e.eachSide ? 2 : 1)) : pace;
     if (
       !Number.isInteger(sets) ||
       sets < 1 ||
@@ -216,11 +220,7 @@ export function draft(
         eachSide: e.eachSide,
         pace,
         rest: home ? p.bodyweight.rest : e.rest,
-        work:
-          pace ||
-          target *
-            (e.type === "reps" ? e.secondsPerRep : 1) *
-            (e.eachSide ? 2 : 1),
+        work,
         reason:
           rec.reason +
           (o.target !== undefined || o.weight !== undefined
@@ -275,7 +275,7 @@ export function estimate(steps: Step[], p: Programs) {
   let seconds = p.warmup + p.cooldown;
   steps.forEach((s, i) => {
     const prev = steps[i - 1];
-    seconds += s.work + (i < steps.length - 1 ? s.rest : 0);
+    seconds += s.work + (i < steps.length - 1 || s.type === "reps" ? s.rest : 0);
     if (!prev || prev.slot !== s.slot)
       seconds += p.transition + (s.load === "bodyweight" ? 0 : p.adjustment);
   });
