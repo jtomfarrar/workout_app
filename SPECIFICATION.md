@@ -276,7 +276,7 @@ Provide large, easily accessible controls:
 - Previous step.
 - End workout.
 
-In both Foundation and standalone workouts, use a 45-second default set timer. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. Advance when rest has ended and the user has confirmed their reps. Never infer a rep count from time.
+In both Foundation and standalone workouts, use a 45-second default set timer. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. In standalone workouts, automatically submit the displayed count and set feedback when rest expires unless already confirmed. Foundation requires manual rep confirmation. Manual confirmation during rest preserves its deadline.
 
 For timed exercises and rest intervals, automatic advancement may be enabled.
 

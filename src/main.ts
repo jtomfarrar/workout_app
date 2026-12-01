@@ -87,7 +87,13 @@ function backupPanel() {
     <form id="import"><label>Restore full backup<input type="file" name="file" accept=".json,application/json" required></label><button>Restore backup</button></form></section>`;
 }
 const pages = ["Today", "Plan", "Library", "History", "Settings"];
+// Keep edits in the pending form when a rest control redraws the player.
+let pendingForm: { session: string; cursor: number; form: HTMLFormElement } | undefined;
 function render() {
+  const active = state.active;
+  if (!active || active.pendingRepSeconds === undefined ||
+      active.id !== pendingForm?.session || active.cursor !== pendingForm.cursor)
+    pendingForm = undefined;
   nav.innerHTML = pages
     .map((p) =>
       btn("page:" + p, p).replace(
@@ -124,9 +130,14 @@ function render() {
       library,
       overrides,
     );
-  else if (page === "Player" && state.active)
+  else if (page === "Player" && state.active) {
     root.innerHTML = player(state.active, library, state.settings, programs);
-  else if (page === "Summary" && state.history.length)
+    const form = root.querySelector<HTMLFormElement>("#record");
+    if (form && state.active.pendingRepSeconds !== undefined && state.active.enrollment === null) {
+      if (pendingForm) form.replaceWith(pendingForm.form);
+      else pendingForm = {session: state.active.id, cursor: state.active.cursor, form};
+    }
+  } else if (page === "Summary" && state.history.length)
     root.innerHTML =
       "<h1>Workout summary</h1>" +
       summary(state.history.at(-1)!) +
@@ -417,7 +428,8 @@ function announce() {
     a.phase === "work"
       ? step.name + ", set " + step.set + ". " + step.target + " " + step.type
       : a.phase === "rest"
-        ? "Rest for " + remaining(a) + " seconds." + (a.pendingRepSeconds !== undefined ? " Confirm your reps." : "")
+        ? "Rest for " + remaining(a) + " seconds." + (a.pendingRepSeconds === undefined ? "" :
+          a.enrollment === null ? " Adjust reps if needed." : " Confirm your reps.")
         : a.phase;
   cue(state.settings!, text);
 }
@@ -446,6 +458,19 @@ function tick() {
   if (time) time.textContent = clock(elapsed(a));
   if (!timer) return;
   timer.textContent = clock(seconds);
+  if (a.phase === "rest" && seconds === 0 && a.enrollment === null && a.pendingRepSeconds !== undefined) {
+    const form = root.querySelector<HTMLFormElement>("#record");
+    if (!form || form.dataset.attemptedDeadline === String(a.deadline)) return;
+    form.dataset.attemptedDeadline = String(a.deadline);
+    if (form.checkValidity()) {
+      // Use the same validation, form values and atomic save as a manual confirmation.
+      form.requestSubmit();
+    } else {
+      const label = root.querySelector("#timer-label");
+      if (label) label.textContent = "Rest finished. Enter a valid rep count and tap Confirm reps.";
+    }
+    return;
+  }
   if (seconds === 0 && a.phase === "work" && a.steps[a.cursor].type === "reps") {
     void eventTask(async () => {
       await save(s => beginRepRest(s.active!));

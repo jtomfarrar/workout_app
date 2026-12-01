@@ -237,6 +237,7 @@ export function player(
     </div><${step.set === step.sets ? "fieldset" : "details"}>${step.set === step.sets ? "<legend>Set feedback (optional)</legend>" : "<summary>Set feedback (optional)</summary>"}
     <label>Reps in reserve<select name="rir"><option value="">Unrated</option>${[0, 1, 2, 3, 4, 5].map((x) => opt(String(x), String(x), false)).join("")}</select></label>
     <div class="checks">${check("pain", "yes", "Pain or unusual discomfort", false)}</div></${step.set === step.sets ? "fieldset" : "details"}>
+    ${confirming && s.enrollment === null ? "<p>Reps save automatically when rest ends.</p>" : ""}
     <button class="primary">${confirming ? "Confirm reps" : "Complete set"}</button></form>`
         : ""
     }

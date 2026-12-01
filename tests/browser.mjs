@@ -162,25 +162,38 @@ try {
   await click("Resume workout");
   await heading("Rest");
   assert.equal((await readState()).active.pendingRepSeconds, 45);
+  await field("actual").fill("7");
+  await click("+15s rest");
+  assert.equal(await field("actual").inputValue(), "7");
   const untilRestEnds = await page.evaluate(
     (deadline) => Math.max(0, deadline - Date.now()),
     (await readState()).active.deadline,
   );
   await page.clock.fastForward(untilRestEnds + 1000);
-  await heading("Rest");
-  await field("actual").fill("7");
-  await click("Confirm reps");
   await heading("Push Up");
   await page.getByText("Substitute exercise", { exact: true }).click();
   await click("Substitute remaining sets");
   await heading("Kneeling Push Up");
   const snapshot = (await readState()).active;
+  assert.equal(snapshot.records.length, 1);
+  assert.equal(snapshot.records[0].actual, 7);
   assert.equal(snapshot.records[0].exercise, "pushup");
   assert.equal(snapshot.steps[1].exercise, "knee-pushup");
   for (let n = snapshot.cursor; n < snapshot.steps.length; n++) {
     await click("Finish set early");
-    await click("Confirm reps");
-    await click("End rest");
+    if (n === snapshot.steps.length - 1) {
+      await heading("Rest");
+      await page.clock.fastForward(16000);
+    } else if (n === snapshot.cursor) {
+      await field("actual").fill("");
+      await page.clock.fastForward(16000);
+      await page.getByText("Rest finished. Enter a valid rep count and tap Confirm reps.").waitFor();
+      await field("actual").fill("0");
+      await click("Confirm reps");
+    } else {
+      await click("Confirm reps");
+      await click("End rest");
+    }
   }
   await heading("Cooldown");
   await field("notes").fill("Synthetic browser test");
@@ -193,6 +206,7 @@ try {
     false,
   );
   assert.equal(state.history[0].records.length, snapshot.steps.length);
+  assert.equal(state.history[0].records.at(-1).actual, snapshot.steps.at(-1).target);
   console.log(
     "PASS mobile setup, pacing, substitution, pause, offline reload and full standalone workout",
   );
@@ -208,6 +222,9 @@ try {
   await heading("Rest");
   assert.equal((await readState()).active.records.length, 0);
   const count = scheduled.steps.length;
+  await page.clock.fastForward((scheduled.steps[0].rest + 1) * 1000);
+  await heading("Rest");
+  assert.equal((await readState()).active.records.length, 0);
   for (let i = 0; i < count; i++) {
     const reps = scheduled.steps[i].type === "reps";
     if (i && reps) await click("Finish set early");
@@ -215,7 +232,7 @@ try {
       await page.getByText("Set feedback (optional)", { exact: true }).click();
     await field("rir").selectOption("3");
     await click(reps ? "Confirm reps" : "Complete set");
-    if (reps || i + 1 < count) {
+    if (i > 0 && (reps || i + 1 < count)) {
       await heading("Rest");
       await click("End rest");
     }
