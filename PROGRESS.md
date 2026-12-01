@@ -12,4 +12,30 @@ Build a local-first, mobile strength trainer with vanilla TypeScript and Vite. K
 6. History, portable backups, CSV and static deployment.
 7. Unit, browser, release and documentation checks.
 
-Initial status: repository contains specifications and workout preferences. No previous application, test suite or historical database. Verify each increment before release. Physical-device checks and hosting depend on access.
+## Current status
+
+The app runs from a production static build. Checkpoints 1–6 are implemented and exercised locally. The automated release checks in checkpoint 7 pass. Physical-device installation, real-workout timing and public hosting still need verification.
+
+- Setup stores experience, inventory, capacity, exclusions and preferences in IndexedDB. The validated library contains 33 movements, including all nine from the workout note.
+- The recoverable player supports warm-up, rep and timed work, pacing cues, pause, rest adjustment, substitution, reopening a previous set, early finish, and cooldown. Confirmed results, including skipped sets, are stored with their prescription.
+- Foundation enrollment takes its own start, week count, frequency and weekdays. The preview shows first/last dates and total sessions. A/B/C rotate across week boundaries. Earlier enrollments remain accessible. The Arnold home workout is independent.
+- Duration estimation budgets both sides, work, rest, warm-up, cooldown, transitions and changing equipment. Foundation can alternate paired movements and fit additional primary sets. Bodyweight retains its original movement order.
+- Progression uses actual performance, available increments, reserve, discomfort, interruption and fatigue signals. Each saved set retains the recommendation rationale and any adjustment. JSON restores definitions and the full log. CSV exports individual sets.
+- Production assets, data and icons are cached under the deployment subdirectory. Updates wait for tabs to close. Notices preserve unsaved edits and active workout state.
+
+## Verification
+
+- `npm test` passed **14 unit tests**, including 8 × 2 and 12 × 3 enrollments, rescheduling across a daylight-saving boundary, mid-program weekday changes, duration budgeting, progression cases, clock changes, backup validation and duplicate handling.
+- `npm run build` passed the TypeScript checks and produced a static release in `dist/`.
+- `npm run test:browser` passed in Chromium with a 390 × 844 mobile viewport. It used the actual production service worker and IndexedDB under a repository subpath. Scenarios covered settings persistence, timed pacing without automatic completion, reload during work/rest, pause, remaining-set substitution, complete offline workout, audio API failures, scheduled workout and subsequent prescription, two independent enrollments, old calendar access, JSON and CSV, duplicate restore, rejected stale-tab writes, update during a workout, preserved open form inputs, real schema migration and retry after malformed definitions.
+- The three default Foundation templates passed the calculated 25–35 minute test for the representative equipped profile. Actual duration depends on the user's pace, substitutions and rest.
+
+## Decisions and limitations
+
+The configuration and acceptance criteria in the specification now use selectable enrollment dimensions. Twelve weeks at three days is a default. The workout library and prescriptions are local editable JSON. No runtime package, hosted media, account or external database is necessary. The frontend uses a single-column mobile training log with persistent navigation and large controls. The local journal uses atomic snapshot writes with stale-tab detection for one user's expected data volume.
+
+Confirm actual reps or hold time manually, including after a pacing cue. Backup restoration is a full replacement after validation and confirmation. Changes to preferred training days in Settings are defaults for future enrollments. Use Plan to adjust an existing schedule. Training thresholds, estimates and persistence tradeoffs are documented in the architecture and training notes.
+
+## Next steps
+
+Run the production site over trusted HTTPS on the intended phone. Check Add to Home Screen, offline cold start, real-device spoken cues and wake lock, and time one Foundation session and one standalone session. Enable the provided Pages workflow when ready to publish. GitHub Pages deployment and physical iPhone/Android behavior have not been verified in this workspace.

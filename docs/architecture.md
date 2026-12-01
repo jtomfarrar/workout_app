@@ -1,0 +1,21 @@
+# Architecture and data formats
+
+Home Strength uses vanilla TypeScript, standard form controls, and a static Vite build. The only network requests at runtime load same-origin application files. Fonts are system-local. Speech, synthesized countdown tones, persistent storage requests and screen wake lock are optional.
+
+## Definitions and prescriptions
+
+The exercise catalog and both program definitions live in `public/data`. The Exercise and Programs interfaces and runtime validators in `src/model.ts` define the format. Each exercise has a stable ID, movement pattern, equipment, difficulty, load mode, timed/rep range, duration per rep, rest, side handling, instructions and an alternative ID. Never reuse a retired ID for another movement. Programs define warm-up, transitions, adjustment, cooldown, template order, optional paired slots, and standalone pace/rest. The build precaches the JSON. Missing or invalid definitions surface a recoverable error.
+
+Enrollment snapshots contain their own start, weeks, frequency, preferred days and ordered slots. Local calendar dates use YYYY-MM-DD, advanced by calendar days at local noon. Execution timestamps use epoch milliseconds. Session steps snapshot names, units, targets, advice and variants to preserve the original prescription. Performance records use actual counts and per-dumbbell resistance. Holds are recorded in seconds per side. CSV distinguishes elapsed set time from confirmed reps or hold time.
+
+## Persistence and recovery
+
+A transaction writes one versioned journal document in IndexedDB. It includes settings, enrollments, active session, completed sessions and backup-reminder timestamp. This favors a simple atomic commit over multiple object stores for a single-user log. The tradeoff is linear write and backup cost as history grows. A revision comparison aborts a stale tab’s write. The UI adopts new state only after transaction completion. Reload a stale tab before continuing. Storage version two adds the backup timestamp to existing version-one documents.
+
+The player stores phase, step cursor, deadline, pause instant and set records. Completing a set requires a matching cursor. Ending a workout attaches the same unique session to its calendar slot in the same commit. Pausing shifts deadlines by the paused duration. Rest expiration opens the next set when the active player is visible. It never synthesizes completed sets while the phone is locked. Timed holds and rep sets require confirmation. Previous set explicitly reopens the last entry. Substitution replaces only future steps in the same movement slot.
+
+JSON backups carry a format identifier, version, training definitions and journal. Full replacement validates types, dates, IDs, references and session consistency before committing. CSV quotes cells, escapes quotes and protects formula-like text. The content-hashed service worker precaches the full build during install and activates through the browser waiting lifecycle. Cache cleanup is scoped by application URL. Updates leave IndexedDB intact.
+
+## Development dependencies
+
+Vite and Vitest use the MIT license. TypeScript, Playwright and Playwright Core use Apache-2.0. Exact direct and transitive versions and package license identifiers are recorded in the npm lockfile. npm packages retain their upstream notices. No external exercise media or fonts are bundled.
