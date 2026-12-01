@@ -1,0 +1,19 @@
+{
+  "title": "7-Minute Workout",
+  "work": 30,
+  "rest": 10,
+  "stations": [
+    { "id": "jumping-jacks", "name": "Jumping jacks", "alternative": "march" },
+    { "id": "wall-sit", "name": "Wall sit", "alternative": "squat" },
+    { "id": "pushup", "name": "Push-ups", "alternative": "knee-pushup" },
+    { "id": "crunch", "name": "Abdominal crunches", "alternative": "dead-bug" },
+    { "id": "step-up", "name": "Step-ups onto chair", "alternative": "march" },
+    { "id": "squat", "name": "Bodyweight squats", "alternative": "wall-sit" },
+    { "id": "chair-dip", "name": "Chair triceps dips", "alternative": "close-pushup" },
+    { "id": "plank", "name": "Forearm plank", "alternative": "dead-bug" },
+    { "id": "high-knees", "name": "High knees", "alternative": "march" },
+    { "id": "forward-lunge", "name": "Alternating forward lunges", "alternative": "squat" },
+    { "id": "rotation-pushup", "name": "Push-ups with rotation", "alternative": "knee-pushup" },
+    { "id": "side-plank", "name": "Side plank", "alternative": "plank" }
+  ]
+}

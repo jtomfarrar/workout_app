@@ -276,7 +276,7 @@ Provide large, easily accessible controls:
 - Previous step.
 - End workout.
 
-In both Foundation and standalone workouts, use a 45-second default set timer. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. In standalone workouts, automatically submit the displayed count and set feedback when rest expires unless already confirmed. Foundation requires manual rep confirmation. Manual confirmation during rest preserves its deadline.
+In Foundation and the standalone Arnold workout, use a 45-second default set timer. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. In standalone workouts, automatically submit the displayed count and set feedback when rest expires unless already confirmed. Foundation requires manual rep confirmation. Manual confirmation during rest preserves its deadline.
 
 For timed exercises and rest intervals, automatic advancement may be enabled.
 
@@ -413,6 +413,8 @@ The application should prioritize:
 Avoid excessive exercise variation. Repeating core movements makes strength progression easier to measure.
 
 Do not require training to muscular failure.
+
+The classic 7-Minute Workout is also available from Today with or without enrollment. Follow the 12-exercise Klika and Jordan circuit for one to three rounds. Each movement takes 30 seconds, with 10 seconds between consecutive movements, including round boundaries. One round takes 7:50. Omit the final rest. Offer substitutions, written demonstrations and independently optional warm-up and cooldown. Automatically advance intervals, announce the next movement during rest, sound the final three seconds, and cue the side change 15 seconds into the side plank. Log timed intervals in History and exclude these sessions from strength progression, fatigue calculations and calendar completion.
 
 ### 7.2 Initial 12-week program
 

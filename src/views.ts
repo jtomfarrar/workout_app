@@ -20,6 +20,7 @@ import {
 } from "./training";
 import { btn, check, clock, dayChecks, esc, input, opt } from "./ui";
 import { elapsed, remaining } from "./engine";
+import { circuit, circuitDuration } from "./circuit";
 
 export const current = (s: State) =>
   s.enrollments.find((e) => e.id === s.current);
@@ -50,6 +51,7 @@ export function todayView(s: State, p: Programs, lib: Library) {
   if (e)
     html += `<p>${e.slots.filter((x) => x.session && !s.history.find((h) => h.id === x.session)?.partial).length} workouts completed · ${e.days.map((x) => weekdays[x]).join(" / ")}</p>`;
   html += `<section><h2>Standalone workout</h2><p>${esc(p.bodyweight.name)} · paced sets</p>${!s.active ? btn("preview:home", "Preview bodyweight workout") : ""}</section>`;
+  html += `<section><h2>${circuit.title}</h2><p>${clock(circuitDuration(1))} · 12 timed exercises · 1–3 rounds</p>${!s.active ? btn("preview:circuit", "Preview 7-Minute Workout") : ""}</section>`;
   if (
     settings.reminders &&
     s.history.length &&

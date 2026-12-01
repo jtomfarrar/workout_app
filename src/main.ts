@@ -41,6 +41,8 @@ import { day, addDays, reschedule, changeDays } from "./scheduler";
 import { historyView, summary } from "./history";
 import { backup, csv, download, restore } from "./backup";
 import { beep, speak, tapTone, unlock, wake, offline } from "./services";
+import { advanceCircuit, circuitAnnouncement, circuitDuration, startCircuit } from "./circuit";
+import { circuitPreview, circuitPlayer } from "./circuit-view";
 
 const root = document.querySelector<HTMLElement>("#app")!,
   nav = document.querySelector("nav")!;
@@ -48,6 +50,7 @@ const notice = document.querySelector<HTMLElement>("#message")!;
 let db: IDBDatabase,
   state: State,
   library: Map<string, Exercise>,
+  bundledLibrary: Map<string, Exercise>,
   bundledPrograms: Programs,
   programs: Programs;
 let page = "Today",
@@ -60,6 +63,7 @@ let mode: "home" | "scheduled" = "home",
   trend = "",
   lastTimerTick = "";
 let viewEnrollment = "";
+let lastSideCue = "";
 function template(): Template | "home" {
   if (mode === "home") return "home";
   const slot = nextSlot(current(state));
@@ -122,6 +126,8 @@ function render() {
       library,
       viewEnrollment,
     );
+  else if (page === "Circuit")
+    root.innerHTML = circuitPreview(library, state.settings, programs);
   else if (page === "Preview")
     root.innerHTML = previewView(
       template(),
@@ -131,7 +137,8 @@ function render() {
       overrides,
     );
   else if (page === "Player" && state.active) {
-    root.innerHTML = player(state.active, library, state.settings, programs);
+    root.innerHTML = state.active.kind === "seven-minute" ? circuitPlayer(state.active, library)
+      : player(state.active, library, state.settings, programs);
     const form = root.querySelector<HTMLFormElement>("#record");
     if (form && state.active.pendingRepSeconds !== undefined && state.active.enrollment === null) {
       if (pendingForm) form.replaceWith(pendingForm.form);
@@ -223,6 +230,17 @@ document.addEventListener("submit", (event) => {
           changeDays(e, days, dateKey());
         }
       });
+    } else if (form.id === "circuit") {
+      if (state.active) throw Error("Resume the current workout first.");
+      const settings = state.settings!;
+      const session = startCircuit(library, settings, Number(f.get("rounds")),
+        f.getAll("station").map(String), f.has("warmup") ? programs.warmup : 0,
+        f.has("cooldown") ? programs.cooldown : 0);
+      void tapTone(settings);
+      speak(settings, circuitAnnouncement(session));
+      await save(s => { s.active = session; });
+      page = "Player";
+      void wake(true);
     } else if (form.className === "override") {
       const slot = Number(form.dataset.slot),
         t = template(),
@@ -343,6 +361,7 @@ document.addEventListener("click", (event) => {
       page = action.slice(5);
       window.scrollTo(0, 0);
     } else if (action === "enroll") page = "Enroll";
+    else if (action === "preview:circuit") page = "Circuit";
     else if (action.startsWith("preview:")) {
       mode = action === "preview:home" ? "home" : "scheduled";
       overrides = {};
@@ -445,7 +464,7 @@ function announce(withBeep = true) {
   if (!a || a.paused !== null) return;
   const step = a.steps[a.cursor];
   const text =
-    a.phase === "work"
+    a.kind === "seven-minute" ? circuitAnnouncement(a) : a.phase === "work"
       ? (step.exercise === "dip" ? "Dips" : step.name) +
         ", set " + step.set + ". " + step.target + " " + step.type + "."
       : a.phase === "rest"
@@ -460,6 +479,14 @@ document.addEventListener("input", (event) => {
 });
 document.addEventListener("change", (event) => {
   const el = event.target as HTMLSelectElement;
+  if (el.form?.id === "circuit") {
+    const f = new FormData(el.form);
+    const duration = circuitDuration(Number(f.get("rounds"))) +
+      (f.has("warmup") ? programs.warmup : 0) + (f.has("cooldown") ? programs.cooldown : 0);
+    el.form.querySelector("output")!.textContent = clock(duration);
+    if (el.name === "station")
+      el.closest("li")!.querySelector("small")!.textContent = library.get(el.value)!.instructions;
+  }
   if (el.id === "trend") {
     trend = el.value;
     render();
@@ -474,6 +501,7 @@ document.addEventListener("change", (event) => {
 function tick() {
   const a = state?.active;
   if (!a || busy || page !== "Player" || a.paused !== null) return;
+  if (a.kind === "seven-minute" && document.hidden) return;
   const seconds = remaining(a),
     timer = document.querySelector("#count"),
     time = document.querySelector("#elapsed");
@@ -485,9 +513,29 @@ function tick() {
   const key = [a.id, a.phase, a.since - a.pausedMs, seconds].join("/");
   const newTick = key !== lastTimerTick;
   lastTimerTick = key;
-  if (newTick && seconds <= 5) {
+  if (newTick && seconds <= (a.kind === "seven-minute" ? 3 : 5)) {
     if (seconds === 0) beep(state.settings!, 0.55);
     else beep(state.settings!);
+  }
+  if (a.kind === "seven-minute") {
+    const step = a.steps[a.cursor], sideKey = a.id + "/" + a.cursor;
+    if (a.phase === "work" && step.eachSide && seconds <= step.target && seconds > 0 && lastSideCue !== sideKey) {
+      lastSideCue = sideKey;
+      root.querySelector("#timer-label")!.textContent = "Second side";
+      speak(state.settings!, "Switch sides.");
+      beep(state.settings!, 0.35);
+    }
+    if (seconds === 0) void eventTask(async () => {
+      await save(s => advanceCircuit(s));
+      if (state.active) announce(false);
+      else {
+        page = "Summary";
+        void wake(false);
+        speak(state.settings!, "Workout complete.");
+      }
+      render();
+    });
+    return;
   }
   if (a.phase === "rest" && seconds === 0 && a.enrollment === null && a.pendingRepSeconds !== undefined) {
     const form = root.querySelector<HTMLFormElement>("#record");
@@ -541,8 +589,12 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 function applyInstalled() {
+  library = bundledLibrary;
+  programs = bundledPrograms;
   if (state.installed) {
-    library = catalog(state.installed.exercises);
+    const merged = new Map(bundledLibrary);
+    for (const exercise of state.installed.exercises) merged.set(exercise.id, exercise);
+    library = catalog([...merged.values()]);
     programs = validatePrograms(upgradePrograms(state.installed.programs, bundledPrograms), library);
   }
 }
@@ -552,7 +604,7 @@ async function init() {
     if (!response.ok) throw Error("Unable to load " + file + ".");
     return response.json();
   };
-  library = catalog(await json("exercises"));
+  bundledLibrary = library = catalog(await json("exercises"));
   bundledPrograms = programs = validatePrograms(await json("programs"), library);
   db = await openDatabase();
   state = await read(db);

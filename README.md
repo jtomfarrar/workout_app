@@ -1,6 +1,6 @@
 # Home Strength
 
-A local-first strength-training PWA with a configurable Foundation program and a standalone, paced bodyweight workout. No account or backend is required.
+A local-first strength-training PWA with a configurable Foundation program and two standalone workouts, the paced Arnold home workout and the classic 7-Minute Workout. No account or backend is required.
 
 ## Install Home Strength on your phone
 
@@ -42,13 +42,21 @@ The browser suite starts a temporary loopback server for the production build an
 
 New profiles start with **Countdown sounds** and **Spoken instructions** enabled. On your phone, open **Settings → Workout audio** and tap **Test beep** and **Test voice**. Select the sounds you want and tap **Save settings**. Existing profiles keep their saved choices. You can change the audio options during a workout.
 
-If Safari on iPhone is silent, try the samples with Silent Mode off and media volume up. Check whether audio is going to Bluetooth headphones. After a call or screen lock, return to the player and tap Resume if paused. Five short beeps count down the final five seconds of a timer, followed by a longer beep at zero.
+If Safari on iPhone is silent, try the samples with Silent Mode off and media volume up. Check whether audio is going to Bluetooth headphones. After a call or screen lock, return to the player and tap Resume if paused. In Foundation and Arnold, five short beeps count down the final five seconds, followed by a longer beep at zero.
 
 1. Save a training profile, including preferred days, units, available weights **per dumbbell**, and any exclusions. A blank capacity answer is fine. For pull-ups the app defaults to an alternative until you confirm a controlled rep.
 2. Choose **Foundation program** and enter weeks, weekly frequency, weekdays and start date. Check the first and last dates before enrolling. The calendar rotates A/B/C continuously. Moving a workout keeps its sequence position and pushes later workouts out when needed. Starting another enrollment keeps previous workouts and prescriptions in History.
 3. From Today, choose **Start workout**, review the estimate, then **Begin workout**. Or select the standalone Arnold home workout. Open an exercise’s adjustment controls to change sets, target, resistance or variation. Substitutions can change the movement pattern. When no suitable movement is available, the preview names the omission.
 4. Rep sets have a 45-second timer in both workout modes. Rest starts automatically at zero, or tap **Finish set early**. During the standalone workout’s 15-second rest, edit the displayed reps if needed. At zero the app saves that count and starts the next set or cooldown. You can also tap **Confirm reps** earlier. Foundation waits for you to confirm. Foundation uses the exercise’s prescribed rest. For timed holds, confirm the actual time held. The optional reserve rating means how many additional controlled reps you think you could have completed. Stop a painful exercise, and seek professional advice for persistent or unusual symptoms. Use a properly installed bar and load-rated secured supports. Choose the displayed alternative if a setup is unsuitable.
 5. Reopen Today and choose **Resume workout** after an interruption. Timers use saved timestamps. Completed sets and early finishes remain in History. Background audio, wake lock, and timer delivery depend on the browser and device.
+
+## Start the 7-Minute Workout
+
+Open **Today → Preview 7-Minute Workout**. Choose one, two or three rounds. Open **Exercises and substitutions** to read movement instructions or choose alternatives. A 4-minute warm-up and a 1-minute cooldown can each be added to the displayed time.
+
+Tap **Start circuit**. Each exercise lasts 30 seconds. During each 10-second rest, the player names the next exercise. Listen for three countdown beeps and a longer tone at zero. During the side plank, switch sides at the halfway cue. The last side plank ends the circuit immediately. One round takes **7:50**, two take **15:50**, and three take **23:50**, including the 10 seconds between rounds.
+
+History records the completed intervals and time. Foundation scheduling and resistance recommendations use their own records. The circuit sequence comes from [Klika and Jordan (2013)](https://doi.org/10.1249/FIT.0b013e31828cb1e8).
 
 ## Back up your workouts
 

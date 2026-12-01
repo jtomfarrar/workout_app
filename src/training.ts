@@ -56,6 +56,7 @@ export function recommend(
     reason: repFloor ? "Standalone rep target. Adjust it in the workout preview." : "Start conservatively and adjust to a comfortable target.",
   };
   const exposures = history
+    .filter((h) => h.kind !== "seven-minute")
     .map((h) => ({ h, rows: h.records.filter((r) => r.exercise === e.id) }))
     .filter((x) => x.rows.length)
     .reverse();
@@ -144,10 +145,10 @@ export function recommend(
   };
 }
 export function fatigue(history: Session[]) {
+  const recent = history.filter((h) => h.kind !== "seven-minute").slice(-2);
   return (
-    history.slice(-2).length === 2 &&
-    history
-      .slice(-2)
+    recent.length === 2 &&
+    recent
       .every(
         (h) =>
           new Set(

@@ -114,6 +114,7 @@ export interface Entry extends Step {
   skipped: boolean;
 }
 export interface Session {
+  kind?: "seven-minute";
   id: string;
   title: string;
   enrollment: string | null;

@@ -178,7 +178,7 @@ try {
   await context.setOffline(true);
   await page.reload();
   // Capture requests to the device audio APIs for the offline portion.
-  await page.evaluate(() => {
+  const captureAudio = () => page.evaluate(() => {
     window.tones = [];
     window.spoken = [];
     Object.defineProperty(window, "AudioContext", {
@@ -205,6 +205,7 @@ try {
       value: { cancel() {}, speak(utterance) { window.spoken.push(utterance.text); } },
     });
   });
+  await captureAudio();
   await click("Settings");
   assert.equal(await field("weights").isDisabled(), true);
   await click("Test beep");
@@ -221,7 +222,7 @@ try {
   await field("actual").fill("7");
   await click("+15s rest");
   assert.equal(await field("actual").inputValue(), "7");
-  async function runCountdown() {
+  async function runCountdown(count = 5) {
     const untilEnd = await page.evaluate(deadline => {
       window.tones.length = 0;
       return deadline - Date.now();
@@ -232,7 +233,7 @@ try {
     assert.deepEqual(tones, [
       ["0:05", 0.12], ["0:04", 0.12], ["0:03", 0.12],
       ["0:02", 0.12], ["0:01", 0.12], ["0:00", 0.55],
-    ]);
+    ].slice(5 - count));
   }
   await runCountdown();
   await heading("Push Up");
@@ -405,6 +406,56 @@ try {
   console.log(
     "PASS production subpath, update lifecycle, preserved history and mobile width",
   );
+  await click("End workout early");
+  await click("Back to Today");
+  const calendar = (await readState()).enrollments;
+  await context.setOffline(true);
+  await page.reload();
+  await captureAudio();
+  await click("Preview 7-Minute Workout");
+  await field("rounds").selectOption("3");
+  await field("warmup").check();
+  await field("cooldown").check();
+  assert.equal(await page.locator("#circuit-duration").innerText(), "28:50");
+  await field("rounds").selectOption("1");
+  await field("warmup").uncheck();
+  await field("cooldown").uncheck();
+  assert.equal(await page.locator("#circuit-duration").innerText(), "7:50");
+  await page.getByText("Exercises and substitutions", {exact: true}).click();
+  await field("station").selectOption("march");
+  await click("Start circuit");
+  await heading("March in place");
+  await page.waitForFunction(() => window.tones.length > 0);
+  await runCountdown(3);
+  await heading("Rest");
+  assert.ok(await page.evaluate(() => window.spoken.includes("Rest. Up next, Wall sit.")));
+  await runCountdown(3);
+  await heading("Wall sit");
+  const circuitSteps = (await readState()).active.steps;
+  async function reachDeadline() {
+    const {deadline} = (await readState()).active;
+    const milliseconds = await page.evaluate(end => end - Date.now(), deadline);
+    await page.clock.fastForward(milliseconds + 300);
+  }
+  for (const next of circuitSteps.slice(2)) {
+    await reachDeadline();
+    await heading("Rest");
+    await reachDeadline();
+    await heading(next.name);
+  }
+  await page.clock.fastForward(15000);
+  await page.getByText("Second side", {exact: true}).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.spoken.filter(s => s === "Switch sides.")), ["Switch sides."]);
+  await reachDeadline();
+  await heading("Workout summary");
+  const afterCircuit = await readState();
+  assert.deepEqual(afterCircuit.enrollments, calendar);
+  assert.equal(afterCircuit.history.at(-1).partial, false);
+  assert.equal(afterCircuit.history.at(-1).records.length, 12);
+  await click("History");
+  await page.locator("summary").filter({hasText: "7-Minute Workout"}).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("PASS offline circuit setup, substitutions, countdowns, speech, side switch, history and calendar isolation");
   await context.close();
   const fresh = await browser.newContext({ serviceWorkers: "block" });
   page = await fresh.newPage();
@@ -412,6 +463,8 @@ try {
   // Install a real version-one database before the app opens.
   await page.goto(url + "icon.svg");
   const old = JSON.parse(backup).state;
+  // A pre-circuit backup contains only the original exercise definitions.
+  old.installed.exercises = old.installed.exercises.slice(0, old.installed.exercises.findIndex(e => e.id === "jumping-jacks"));
   delete old.lastBackup;
   await page.evaluate(async (old) => {
     await new Promise((resolve, reject) => {
@@ -436,6 +489,9 @@ try {
   console.log(
     "PASS real IndexedDB migration and recovery from malformed exercise data",
   );
+  await click("Preview 7-Minute Workout");
+  await click("Start circuit");
+  await heading("Jumping jacks");
 
   // A non-localhost HTTP origin has the same secure-context restriction as a LAN IP.
   await page.goto(url.replace("127.0.0.1", "workout.test"));

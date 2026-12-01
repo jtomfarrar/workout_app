@@ -111,6 +111,10 @@ function session(h: Session, active: boolean, lib: Map<string, Exercise>) {
     assert(active && h.phase === "rest" && integer(h.pendingRepSeconds) &&
       num(h.deadline) && h.steps[h.cursor]?.type === "reps");
   h.steps.forEach((x) => step(x, lib));
+  if (h.kind !== undefined)
+    assert(h.kind === "seven-minute" && h.enrollment === null && h.index === null &&
+      (!active || (num(h.deadline) && (h.phase === "cooldown" || h.cursor < h.steps.length))) &&
+      h.steps.every((x) => x.type === "seconds" && x.work > 0));
   h.records.forEach((r: Entry, i) => {
     step(r, lib);
     assert(

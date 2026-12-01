@@ -3,18 +3,20 @@ import { clock, esc, opt } from "./ui";
 import { dateKey, type Session, type State } from "./model";
 import { addDays, day } from "./scheduler";
 export function summary(h: Session) {
-  return `<h3>${esc(h.title)} · ${h.partial ? "Partial" : "Completed"}</h3><p>${dateKey(new Date(h.started))} · ${clock(elapsed(h))} · ${h.records.filter((r) => !r.skipped).length} completed sets</p>
-  ${h.notes ? `<p>${esc(h.notes)}</p>` : ""}<ol>${h.records.map((r) => `<li>${esc(r.name)} · Set ${r.set} · ${r.skipped ? "Skipped" : r.actual + " " + r.type + (r.eachSide ? " per side" : "")}${r.weight ? " · " + r.weight + " " + r.unit + " per dumbbell" : ""}${r.rir !== null ? " · " + r.rir + " RIR" : ""}${r.pain ? " · discomfort flagged" : ""}<br><small>${esc(r.reason)}</small></li>`).join("")}</ol>`;
+  const circuit = h.kind === "seven-minute";
+  return `<h3>${esc(h.title)} · ${h.partial ? "Partial" : "Completed"}</h3><p>${dateKey(new Date(h.started))} · ${clock(elapsed(h))} · ${h.records.filter((r) => !r.skipped).length} completed ${circuit ? "intervals" : "sets"}</p>
+  ${h.notes ? `<p>${esc(h.notes)}</p>` : ""}<ol>${h.records.map((r) => `<li>${esc(r.name)} · ${circuit ? "Round" : "Set"} ${r.set} · ${r.skipped ? "Skipped" : r.actual + " " + r.type + (r.eachSide ? " per side" : "")}${r.weight ? " · " + r.weight + " " + r.unit + " per dumbbell" : ""}${r.rir !== null ? " · " + r.rir + " RIR" : ""}${r.pain ? " · discomfort flagged" : ""}${r.reason ? `<br><small>${esc(r.reason)}</small>` : ""}</li>`).join("")}</ol>`;
 }
 export function historyView(s: State, exercise: string) {
   const sessions = [...s.history].reverse(),
+    strength = s.history.filter((h) => h.kind !== "seven-minute"),
     names = new Map(
-      s.history.flatMap((h) =>
+      strength.flatMap((h) =>
         h.records.map((r) => [r.exercise, r.name] as const),
       ),
     );
   const id = names.has(exercise) ? exercise : [...names.keys()][0];
-  const points = s.history.flatMap((h) => {
+  const points = strength.flatMap((h) => {
     const rows = h.records.filter((r) => r.exercise === id && !r.skipped);
     if (!rows.length) return [];
     const amount = rows.reduce((n, r) => n + (r.actual ?? 0), 0);
