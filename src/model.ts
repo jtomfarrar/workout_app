@@ -1,0 +1,65 @@
+export const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+export type Unit = 'lb' | 'kg'
+export interface Settings {
+  days: number[]; minutes: number; unit: Unit; weights: number[]; gear: string[]
+  experience: string; pull: number | null; push: number | null; avoid: string[]
+  speech: boolean; sound: boolean; reminders: boolean; start: string
+}
+export function dateKey(d = new Date()) {
+  return [String(d.getFullYear()).padStart(4, '0'), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
+}
+export function defaults(): Settings {
+  return { days:[1,3,5], minutes:30, unit:'lb', weights:[], gear:['floor','bar','step'], experience:'Beginner',
+    pull:null, push:null, avoid:[], speech:false, sound:false, reminders:true, start:dateKey() }
+}
+export interface Exercise {
+  id:string; name:string; pattern:string; equipment:string; load:'bodyweight'|'single'|'pair'
+  type:'reps'|'seconds'; range:[number,number]; secondsPerRep:number; rest:number; eachSide:boolean
+  difficulty:number; instructions:string; alternative:string
+}
+export type Template = 'A'|'B'|'C'
+export interface Programs {
+  version:number; warmup:number; cooldown:number; transition:number; adjustment:number
+  foundation:Record<Template,string[]>; bodyweight:{name:string; exercises:string[]; pace:number; rest:number; maxSets:number}
+}
+export interface Slot { index:number; template:Template; date:string; original:string; session?:string }
+export interface Enrollment { id:string; start:string; weeks:number; frequency:number; days:number[]; slots:Slot[] }
+export interface Step {
+  slot:number; original:string; exercise:string; name:string; set:number; sets:number; target:number; type:Exercise['type']
+  weight:number; load:Exercise['load']; unit:Unit; eachSide:boolean; pace:number; rest:number; work:number; reason:string
+}
+export interface Entry extends Step { actual:number|null; elapsed:number; rir:number|null; pain:boolean; skipped:boolean }
+export interface Session {
+  id:string; title:string; enrollment:string|null; index:number|null; started:number; ended:number|null
+  phase:'warmup'|'work'|'rest'|'cooldown'|'done'; since:number; deadline:number|null; paused:number|null
+  pausedMs:number; cursor:number; steps:Step[]; records:Entry[]; cooldown:number; notes:string; partial:boolean
+}
+export interface State {
+  revision:number; settings:Settings|null; enrollments:Enrollment[]; current:string|null
+  active:Session|null; history:Session[]; lastBackup:number
+}
+export const empty = (): State => ({revision:0,settings:null,enrollments:[],current:null,active:null,history:[],lastBackup:0})
+export function catalog(raw: Exercise[]) {
+  if (!Array.isArray(raw) || !raw.length) throw Error('The exercise library is empty.')
+  const map = new Map<string, Exercise>()
+  for (const e of raw) {
+    if (!e || !/^[a-z][a-z0-9-]*$/.test(e.id) || map.has(e.id) ||
+      ![e.name,e.instructions,e.pattern,e.alternative].every(s=>typeof s==='string' && s.length>0) ||
+      !['floor','bar','dumbbell','supports','step'].includes(e.equipment) ||
+      !['single','pair','bodyweight'].includes(e.load) || !['reps','seconds'].includes(e.type) ||
+      !Array.isArray(e.range) || e.range.length!==2 || !e.range.every(n=>Number.isInteger(n)&&n>0) || e.range[1]<e.range[0] ||
+      ![e.rest,e.secondsPerRep,e.difficulty].every(n=>Number.isFinite(n)&&n>0) || typeof e.eachSide!=='boolean') {
+      throw Error('An exercise definition is invalid. Reload to retry.')
+    }
+    map.set(e.id,e)
+  }
+  if (raw.some(e=>!map.has(e.alternative))) throw Error('An exercise alternative is missing.')
+  return map
+}
+export function validatePrograms(p:Programs, library:Map<string,Exercise>) {
+  const lists=[p.foundation.A,p.foundation.B,p.foundation.C,p.bodyweight.exercises]
+  if (p.version!==1 || !p.bodyweight.name || lists.some(list=>!Array.isArray(list)||!list.length||list.some(id=>!library.has(id))) ||
+    ![p.warmup,p.cooldown,p.transition,p.adjustment,p.bodyweight.pace,p.bodyweight.rest,p.bodyweight.maxSets].every(n=>Number.isInteger(n)&&n>0))
+    throw Error('Training program definitions are invalid.')
+  return p
+}

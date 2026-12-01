@@ -1,0 +1,19 @@
+{
+  "name": "homestead-strength",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --base ./",
+    "build": "tsc --noEmit && vite build --base ./ && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.59.1",
+    "typescript": "~5.9.3",
+    "vite": "^6.4.1",
+    "vitest": "^3.2.4"
+  }
+}

@@ -416,7 +416,7 @@ Do not require training to muscular failure.
 
 ### 7.2 Initial 12-week program
 
-Implement a complete 36-workout program consisting of three full-body sessions per week.
+At each enrollment choose the number of weeks, sessions per week, matching weekdays and start date. Default to 12 weeks at three sessions per week (36 workouts). Preview the resulting count and first and last workout dates. Rotate A/B/C across week boundaries. Preserve past enrollments. Short programs must not accelerate resistance increases. Standalone workouts do not advance the enrollment.
 
 The program should include three recurring workout templates, designated A, B, and C.
 
@@ -1098,8 +1098,8 @@ At this stage, the user should be able to perform a complete guided workout.
 
 Deliver:
 
-- Complete 12-week program.
-- All 36 scheduled workout instances.
+- Configurable Foundation program with a 12-week default.
+- All scheduled instances for the selected enrollment.
 - Training calendar.
 - Workout templates.
 - Duration estimates.
@@ -1176,9 +1176,9 @@ The project is not complete until the following requirements have been satisfied
 
 - [ ] Application launches on a modern phone browser.
 - [ ] User can configure available equipment and training days.
-- [ ] User can enroll in a complete 12-week strength program.
+- [ ] User can choose program length, sessions per week, weekdays and start date at enrollment.
 - [ ] Next scheduled workout is automatically identified.
-- [ ] All 36 workouts are accessible.
+- [ ] Every workout in the chosen enrollment is accessible.
 - [ ] No exercise requires unavailable equipment without an appropriate substitution.
 
 ### Workout execution
@@ -1245,7 +1245,7 @@ The project is not complete until the following requirements have been satisfied
 
 At minimum, implement tests for:
 
-1. Scheduling three workouts per week for 12 weeks.
+1. Scheduling 8 weeks at 2 sessions and 12 weeks at 3 sessions, including a second enrollment with independent settings and preserved history.
 2. Rescheduling a missed workout without losing its sequence position.
 3. Changing training days midway through a program.
 4. Successful completion of an entire workout.
@@ -1277,7 +1277,7 @@ The development agent should deliver:
 1. A functioning application, not merely a visual prototype.
 2. A complete Git repository or equivalent source-code archive.
 3. A production-ready static website build.
-4. A complete, usable 12-week strength-training program.
+4. A complete, usable strength-training program with configurable enrollment length and frequency.
 5. A documented exercise library.
 6. A transparent and tested progression algorithm.
 7. Automated test suites.
