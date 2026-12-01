@@ -187,6 +187,7 @@ export function catalog(raw: Exercise[]) {
     throw Error("An exercise alternative is missing.");
   return map;
 }
+const maxHomeSets = 5;
 export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
   const targets = p.bodyweight.repTargets;
   if (targets !== undefined && (!targets || !Number.isInteger(targets.default) || targets.default < 1 ||
@@ -218,6 +219,7 @@ export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
   if (
     p.version !== 1 ||
     !p.bodyweight.name ||
+    p.bodyweight.maxSets > maxHomeSets ||
     lists.some(
       (list) =>
         !Array.isArray(list) ||
@@ -243,7 +245,10 @@ export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
 // Old backups embed their program definitions. Upgrade their original defaults
 // for future previews while keeping customized intervals and session snapshots.
 export function upgradePrograms(p: Programs, bundled: Programs): Programs {
-  const home = p.bodyweight;
+  // Already-installed definitions may predate the import limit.
+  const home = p.bodyweight.maxSets > maxHomeSets
+    ? { ...p.bodyweight, maxSets: maxHomeSets }
+    : p.bodyweight;
   return {
     ...p,
     setPace: p.setPace ?? bundled.setPace,

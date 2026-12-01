@@ -1,6 +1,6 @@
-# A bodyweight workout I liked
+# Arnold home workout reference
 
-I enjoyed the *Arnold Schwarzenegger Home Workout* in Boostcamp. As I remember it, the app listed five sets of “1+ reps” for each exercise, in this order:
+The reference for the standalone bodyweight routine is the *Arnold Schwarzenegger Home Workout* in Boostcamp. The original project notes describe five sets of “1+ reps” per exercise in the following order.
 
 1. Push Up
 2. Dips Between Chairs
@@ -12,4 +12,4 @@ I enjoyed the *Arnold Schwarzenegger Home Workout* in Boostcamp. As I remember i
 8. Calf Raise (Bodyweight)
 9. Chin-Up (Bodyweight)
 
-We can scale the number of sets to fit the time available. I used a one-minute timer for each set, rested for 30 seconds between sets, and did fewer than five sets per exercise. This workout and the exercises in it can be added to the app.
+The app scales the number of sets to the available time. Its defaults are 45 seconds of work and 15 seconds of rest.

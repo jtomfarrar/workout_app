@@ -409,14 +409,17 @@ try {
   const backup = await download("Download JSON backup");
   assert.equal(JSON.parse(backup).state.history.length, 2);
   assert.match(await download("Export sets as CSV"), /Synthetic browser test/);
+  const beforeImport = await readState();
+  const invalidBackup = JSON.parse(backup);
+  invalidBackup.state.installed.programs.bodyweight.maxSets = 6;
   await field("file").setInputFiles({
     name: "invalid.json",
     mimeType: "application/json",
-    buffer: Buffer.from("{}"),
+    buffer: Buffer.from(JSON.stringify(invalidBackup)),
   });
   await click("Restore backup");
   await page.getByRole("alert").filter({ hasText: "Invalid" }).waitFor();
-  assert.equal((await readState()).history.length, 2);
+  assert.deepEqual(await readState(), beforeImport);
   for (let i = 0; i < 2; i++) {
     await field("file").setInputFiles({
       name: "backup.json",

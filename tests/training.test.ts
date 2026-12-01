@@ -174,6 +174,15 @@ test("versioned JSON round trip, duplicate restore, invalid import, CSV quoting"
     restore(raw.replace('"phase": "done"', '"phase": "work"')),
   ).toThrow();
 });
+test("restores supported set limits and repairs older installed definitions", () => {
+  const withLimit = (maxSets: number) => ({ ...p, bodyweight: { ...p.bodyweight, maxSets } });
+  for (const limit of [1, 3, 5]) {
+    const restored = restore(backup(empty(), lib, withLimit(limit)));
+    expect(restored.installed!.programs.bodyweight.maxSets).toBe(limit);
+  }
+  expect(() => restore(backup(empty(), lib, withLimit(6)))).toThrow();
+  expect(upgradePrograms(withLimit(6), p)).toEqual(p);
+});
 test("default Foundation sessions have a calculated 25–35 minute duration", () => {
   for (const t of ["A", "B", "C"] as Template[]) {
     const seconds = estimate(draft(t, p, lib, settings, []).steps, p);
