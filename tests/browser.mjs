@@ -273,7 +273,8 @@ try {
   );
   assert.equal(state.history[0].records.length, snapshot.steps.length);
   assert.equal(state.history[0].records.at(-1).actual, snapshot.steps.at(-1).target);
-  assert.ok(await page.evaluate(() => window.spoken.some(line => line.startsWith("Begin the chair dip exercise, set "))));
+  assert.ok(await page.evaluate(() => window.spoken.some(line => line.startsWith("Chair dip, set "))));
+  assert.ok(await page.evaluate(() => window.spoken.some(line => line.startsWith("Push Up, set "))));
   console.log(
     "PASS mobile setup, pacing, substitution, pause, offline reload and full standalone workout",
   );

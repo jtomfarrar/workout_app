@@ -446,7 +446,7 @@ function announce(withBeep = true) {
   const step = a.steps[a.cursor];
   const text =
     a.phase === "work"
-      ? "Begin " + (step.exercise === "dip" ? "the chair dip exercise" : step.name) +
+      ? (step.exercise === "dip" ? "Chair dip" : step.name) +
         ", set " + step.set + ". " + step.target + " " + step.type
       : a.phase === "rest"
         ? "Rest for " + remaining(a) + " seconds." + (a.pendingRepSeconds === undefined ? "" :
