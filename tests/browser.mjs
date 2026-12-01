@@ -50,7 +50,10 @@ await new Promise((resolve, reject) =>
 let browser;
 try {
   const url = "http://127.0.0.1:" + server.address().port + scope;
-  browser = await chromium.launch();
+  browser = await chromium.launch({args: [
+    "--host-resolver-rules=MAP workout.test 127.0.0.1",
+    "--no-proxy-server",
+  ]});
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     timezoneId: "America/New_York",
@@ -406,6 +409,27 @@ try {
   console.log(
     "PASS real IndexedDB migration and recovery from malformed exercise data",
   );
+
+  // A non-localhost HTTP origin has the same secure-context restriction as a LAN IP.
+  await page.goto(url.replace("127.0.0.1", "workout.test"));
+  assert.equal(await page.evaluate(() => isSecureContext), false);
+  assert.equal(await page.evaluate(() => typeof crypto.randomUUID), "undefined");
+  await click("Save settings");
+  await click("Choose a program schedule");
+  await click("Enroll in Foundation");
+  await click("Preview bodyweight workout");
+  await click("Begin workout");
+  await heading("Warm-up");
+  const lanState = await readState();
+  const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  assert.match(lanState.active.id, uuidV4);
+  assert.match(lanState.current, uuidV4);
+  assert.notEqual(lanState.active.id, lanState.current);
+  await page.reload();
+  await click("Resume workout");
+  await heading("Warm-up");
+  assert.equal((await readState()).active.id, lanState.active.id);
+  console.log("PASS enrollment and standalone workout start/resume on plain HTTP without crypto.randomUUID");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));

@@ -1,4 +1,5 @@
 import { dateKey, type Enrollment, type Slot, type Template } from "./model";
+import { createId } from "./id";
 
 export function day(value: string) {
   const d = new Date(value + "T12:00:00");
@@ -52,7 +53,7 @@ export function enroll(
     date = addDays(date, 1);
   }
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     start,
     weeks,
     frequency,

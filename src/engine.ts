@@ -1,4 +1,5 @@
 import type { Entry, Session, State, Step } from "./model";
+import { createId } from "./id";
 
 export function start(
   title: string,
@@ -13,7 +14,7 @@ export function start(
   if (steps.some((s) => !Number.isFinite(s.target) || s.target <= 0))
     throw Error("Enter a positive target for every exercise.");
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     title,
     enrollment,
     index,
