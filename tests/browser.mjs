@@ -178,14 +178,23 @@ try {
   await context.setOffline(true);
   await page.reload();
   // Capture requests to the device audio APIs for the offline portion.
-  const captureAudio = () => page.evaluate(() => {
+  const captureAudio = (withTimestamp = true) => page.evaluate(withTimestamp => {
     window.tones = [];
     window.spoken = [];
     Object.defineProperty(window, "AudioContext", {
       value: class {
         state = "suspended";
-        currentTime = 0;
-        constructor() { window.testAudio = this; }
+        origin = Date.now() - 10000;
+        baseLatency = 0.05;
+        outputLatency = 1.7;
+        get currentTime() { return (Date.now() - this.origin) / 1000; }
+        constructor() {
+          window.testAudio = this;
+          if (withTimestamp) this.getOutputTimestamp = () => ({
+            contextTime: this.currentTime - 1.75 - 0.02,
+            performanceTime: performance.now() - 20,
+          });
+        }
         async resume() {
           await new Promise(resolve => setTimeout(resolve, 80));
           this.state = "running";
@@ -202,10 +211,22 @@ try {
         }
         createOscillator() {
           return {
-            frequency: {}, connect(gain) { this.gain = gain; }, disconnect() {}, start() {},
-            stop(duration) {
-              window.tones.push([document.querySelector("#count")?.textContent, duration,
-                this.frequency.value, this.gain.envelope]);
+            context: this, frequency: {}, connect(gain) { this.gain = gain; }, disconnect() {},
+            start(time) { this.startTime = time; },
+            stop(end) {
+              if (this.tone) {
+                this.tone.cancelled = true;
+                return;
+              }
+              const start = this.startTime;
+              this.tone = {
+                audibleAt: this.context.origin + (start + 1.75) * 1000,
+                queuedAt: Date.now(), duration: Math.round((end - start) * 1000),
+                pitch: this.frequency.value, cancelled: false,
+                envelope: this.gain.envelope.map(([kind, value, time]) =>
+                  [kind, value, Math.round((time - start) * 1000)]),
+              };
+              window.tones.push(this.tone);
             },
           };
         }
@@ -214,12 +235,12 @@ try {
     Object.defineProperty(window, "speechSynthesis", {
       value: { cancel() {}, speak(utterance) { window.spoken.push(utterance.text); } },
     });
-  });
+  }, withTimestamp);
   await captureAudio();
   await click("Settings");
   assert.equal(await field("weights").isDisabled(), true);
   await click("Test beep");
-  await page.waitForFunction(() => window.tones.some(([, duration]) => duration === 0.55));
+  await page.waitForFunction(() => window.tones.some(tone => tone.duration === 550));
   await click("Test voice");
   assert.ok(await page.evaluate(() => window.spoken.includes("Workout voice is ready.")));
   await click("Save settings");
@@ -230,25 +251,37 @@ try {
   await page.waitForFunction(() => window.testAudio.state === "running" && window.tones.length > 0);
   assert.equal((await readState()).active.pendingRepSeconds, 45);
   await field("actual").fill("7");
+  const restDeadline = (await readState()).active.deadline;
+  await page.clock.fastForward(await page.evaluate(end => end - Date.now() - 7000, restDeadline));
+  const queuedCountdown = end => window.tones.filter(t => !t.cancelled &&
+    Math.abs(t.audibleAt - end) < 1 && t.duration === 550).length;
+  assert.equal(await page.evaluate(queuedCountdown, restDeadline), 1);
   await click("+15s rest");
+  await page.waitForFunction(() => document.querySelector("#count")?.textContent.startsWith("0:2"));
+  assert.equal(await page.evaluate(queuedCountdown, restDeadline), 0);
   assert.equal(await field("actual").inputValue(), "7");
   async function runCountdown() {
-    const untilEnd = await page.evaluate(deadline => {
-      window.tones.length = 0;
-      return deadline - Date.now();
-    }, (await readState()).active.deadline);
+    const { deadline } = (await readState()).active;
+    const untilEnd = await page.evaluate(end => end - Date.now(), deadline);
     const tail = Math.min(untilEnd, 11000);
     if (untilEnd > tail) await page.clock.fastForward(untilEnd - tail);
-    await page.clock.runFor(tail + 300);
-    const tones = await page.evaluate(() => window.tones);
-    assert.deepEqual(tones.map(([time, duration]) => [time, duration]), [
-      ["0:03", 0.09], ["0:02", 0.09], ["0:01", 0.09], ["0:00", 0.55],
+    await page.clock.runFor(tail - 2980);
+    for (const label of ["0:03", "0:02", "0:01"]) {
+      assert.equal(await page.locator("#count").innerText(), label);
+      await page.clock.runFor(1000);
+    }
+    await page.clock.runFor(280);
+    const tones = await page.evaluate(end => window.tones.filter(t =>
+      !t.cancelled && t.audibleAt >= end - 5000 && t.audibleAt < end + 2500), deadline);
+    assert.deepEqual(tones.map(t => [Math.round(t.audibleAt - deadline), t.duration]), [
+      [-3000, 90], [-2000, 90], [-1000, 90], [0, 550],
     ]);
-    for (const [, duration, pitch, envelope] of tones) {
+    for (const {duration, pitch, envelope, queuedAt, audibleAt} of tones) {
+      assert.ok(queuedAt < audibleAt - 1750);
       assert.equal(pitch, 523.25);
       assert.deepEqual(envelope, [
-        ["set", 0, 0], ["ramp", 0.07, 0.005],
-        ["set", 0.07, duration - 0.015], ["ramp", 0, duration],
+        ["set", 0, 0], ["ramp", 0.07, 5],
+        ["set", 0.07, duration - 15], ["ramp", 0, duration],
       ]);
     }
   }
@@ -428,7 +461,7 @@ try {
   const calendar = (await readState()).enrollments;
   await context.setOffline(true);
   await page.reload();
-  await captureAudio();
+  await captureAudio(false);
   await click("Preview 7-Minute Workout");
   await field("rounds").selectOption("3");
   await field("warmup").check();

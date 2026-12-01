@@ -40,7 +40,7 @@ import {
 import { day, addDays, reschedule, changeDays } from "./scheduler";
 import { historyView, summary } from "./history";
 import { backup, csv, download, restore } from "./backup";
-import { beep, speak, tapTone, unlock, wake, offline } from "./services";
+import { beep, scheduleCountdown, speak, tapTone, unlock, wake, offline } from "./services";
 import { advanceCircuit, circuitAnnouncement, circuitDuration, startCircuit } from "./circuit";
 import { circuitPreview, circuitPlayer } from "./circuit-view";
 
@@ -150,6 +150,7 @@ function render() {
       summary(state.history.at(-1)!) +
       btn("page:Today", "Back to Today", true);
   else root.innerHTML = historyView(state, trend);
+  schedulePlayerTick();
 }
 async function eventTask(run: () => Promise<void>) {
   if (busy) return;
@@ -498,6 +499,21 @@ document.addEventListener("change", (event) => {
     render();
   }
 });
+let playerTimeout: number | undefined;
+function schedulePlayerTick() {
+  window.clearTimeout(playerTimeout);
+  const a = page === "Player" ? state.active : null;
+  const running = a && a.paused === null;
+  scheduleCountdown(running && state.settings?.sound && !document.hidden ? a.deadline : null);
+  if (!running || (document.hidden && a.kind === "seven-minute")) return;
+  const ms = (a.deadline ?? 0) - Date.now();
+  // Update on the displayed second's boundary, even after a late callback.
+  playerTimeout = window.setTimeout(() => {
+    tick();
+    schedulePlayerTick();
+  }, ms > 0 ? ms % 1000 || 1000 : 250);
+}
+
 function tick() {
   const a = state?.active;
   if (!a || busy || page !== "Player" || a.paused !== null) return;
@@ -513,7 +529,6 @@ function tick() {
   const key = [a.id, a.phase, a.since - a.pausedMs, seconds].join("/");
   const newTick = key !== lastTimerTick;
   lastTimerTick = key;
-  if (newTick && seconds <= 3) beep(state.settings!, seconds === 0 ? 0.55 : 0.09);
   if (a.kind === "seven-minute") {
     const step = a.steps[a.cursor], sideKey = a.id + "/" + a.cursor;
     if (a.phase === "work" && step.eachSide && seconds <= step.target && seconds > 0 && lastSideCue !== sideKey) {
@@ -583,7 +598,9 @@ document.addEventListener("visibilitychange", () => {
     void wake(true);
     tick();
   }
+  if (state) schedulePlayerTick();
 });
+window.addEventListener("pagehide", () => scheduleCountdown(null));
 function applyInstalled() {
   library = bundledLibrary;
   programs = bundledPrograms;
@@ -606,7 +623,6 @@ async function init() {
   state = await read(db);
   applyInstalled();
   render();
-  setInterval(tick, 250);
   void offline(() => {
     const banner = document.querySelector<HTMLElement>("#update")!;
     banner.textContent = "Update ready. Close all training tabs after your workout and reopen to apply.";
