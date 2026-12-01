@@ -55,9 +55,15 @@ export function beep(s: Pick<Settings, "sound">, duration = 0.12): boolean {
         gain = context.createGain();
       oscillator.connect(gain);
       gain.connect(context.destination);
-      gain.gain.value = 0.07;
-      oscillator.start();
-      oscillator.stop(context.currentTime + duration);
+      const start = context.currentTime, end = start + duration;
+      oscillator.frequency.value = 523.25;
+      // Bring the waveform to silence before stopping it to avoid a click.
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.07, start + 0.005);
+      gain.gain.setValueAtTime(0.07, end - 0.015);
+      gain.gain.linearRampToValueAtTime(0, end);
+      oscillator.start(start);
+      oscillator.stop(end);
       oscillator.onended = () => {
         gain.disconnect();
         oscillator.disconnect();

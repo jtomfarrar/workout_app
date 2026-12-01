@@ -291,7 +291,7 @@ Support optional spoken instructions, for example:
 - "Ten seconds remaining."
 - "Workout complete."
 
-With countdown sounds enabled, play a short beep at each of 5, 4, 3, 2 and 1 seconds remaining and a longer beep at zero. These tones are independent of spoken instructions.
+With countdown sounds enabled, every workout plays a 90 ms beep at 3, 2 and 1 seconds remaining and a 550 ms beep at zero. Use a 523.25 Hz tone with a brief fade in and out. These tones are independent of spoken instructions.
 
 The application must remain fully functional if browser speech synthesis is unavailable or fails.
 

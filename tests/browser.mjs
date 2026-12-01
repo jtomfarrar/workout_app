@@ -190,12 +190,22 @@ try {
           await new Promise(resolve => setTimeout(resolve, 80));
           this.state = "running";
         }
-        createGain() { return { gain: {}, connect() {}, disconnect() {} }; }
+        createGain() {
+          const envelope = [];
+          return {
+            envelope, connect() {}, disconnect() {},
+            gain: {
+              setValueAtTime(value, time) { envelope.push(["set", value, time]); },
+              linearRampToValueAtTime(value, time) { envelope.push(["ramp", value, time]); },
+            },
+          };
+        }
         createOscillator() {
           return {
-            connect() {}, disconnect() {}, start() {},
+            frequency: {}, connect(gain) { this.gain = gain; }, disconnect() {}, start() {},
             stop(duration) {
-              window.tones.push([document.querySelector("#count")?.textContent, duration]);
+              window.tones.push([document.querySelector("#count")?.textContent, duration,
+                this.frequency.value, this.gain.envelope]);
             },
           };
         }
@@ -222,18 +232,25 @@ try {
   await field("actual").fill("7");
   await click("+15s rest");
   assert.equal(await field("actual").inputValue(), "7");
-  async function runCountdown(count = 5) {
+  async function runCountdown() {
     const untilEnd = await page.evaluate(deadline => {
       window.tones.length = 0;
       return deadline - Date.now();
     }, (await readState()).active.deadline);
-    await page.clock.fastForward(untilEnd - 6500);
-    await page.clock.runFor(6800);
+    const tail = Math.min(untilEnd, 11000);
+    if (untilEnd > tail) await page.clock.fastForward(untilEnd - tail);
+    await page.clock.runFor(tail + 300);
     const tones = await page.evaluate(() => window.tones);
-    assert.deepEqual(tones, [
-      ["0:05", 0.12], ["0:04", 0.12], ["0:03", 0.12],
-      ["0:02", 0.12], ["0:01", 0.12], ["0:00", 0.55],
-    ].slice(5 - count));
+    assert.deepEqual(tones.map(([time, duration]) => [time, duration]), [
+      ["0:03", 0.09], ["0:02", 0.09], ["0:01", 0.09], ["0:00", 0.55],
+    ]);
+    for (const [, duration, pitch, envelope] of tones) {
+      assert.equal(pitch, 523.25);
+      assert.deepEqual(envelope, [
+        ["set", 0, 0], ["ramp", 0.07, 0.005],
+        ["set", 0.07, duration - 0.015], ["ramp", 0, duration],
+      ]);
+    }
   }
   await runCountdown();
   await heading("Push Up");
@@ -287,7 +304,7 @@ try {
   await page.getByText("Until rest", {exact:true}).waitFor();
   const scheduled = (await readState()).active;
   assert.equal(scheduled.deadline - scheduled.since, 45000);
-  await page.clock.fastForward(46000);
+  await runCountdown();
   await heading("Rest");
   assert.equal((await readState()).active.records.length, 0);
   const count = scheduled.steps.length;
@@ -426,10 +443,10 @@ try {
   await click("Start circuit");
   await heading("March in place");
   await page.waitForFunction(() => window.tones.length > 0);
-  await runCountdown(3);
+  await runCountdown();
   await heading("Rest");
   assert.ok(await page.evaluate(() => window.spoken.includes("Rest. Up next, Wall sit.")));
-  await runCountdown(3);
+  await runCountdown();
   await heading("Wall sit");
   const circuitSteps = (await readState()).active.steps;
   async function reachDeadline() {

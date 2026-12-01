@@ -513,10 +513,7 @@ function tick() {
   const key = [a.id, a.phase, a.since - a.pausedMs, seconds].join("/");
   const newTick = key !== lastTimerTick;
   lastTimerTick = key;
-  if (newTick && seconds <= (a.kind === "seven-minute" ? 3 : 5)) {
-    if (seconds === 0) beep(state.settings!, 0.55);
-    else beep(state.settings!);
-  }
+  if (newTick && seconds <= 3) beep(state.settings!, seconds === 0 ? 0.55 : 0.09);
   if (a.kind === "seven-minute") {
     const step = a.steps[a.cursor], sideKey = a.id + "/" + a.cursor;
     if (a.phase === "work" && step.eachSide && seconds <= step.target && seconds > 0 && lastSideCue !== sideKey) {
@@ -574,7 +571,6 @@ function tick() {
           ? "Time reached. Finish your set and confirm."
           : a.pendingRepSeconds !== undefined ? "Rest finished. Confirm your reps to continue." : "Time reached";
     speak(state.settings!, message);
-    if (seconds === 10) beep(state.settings!);
     if (seconds === 0) {
       const el = document.querySelector("#timer-label");
       if (el) el.textContent = message;
