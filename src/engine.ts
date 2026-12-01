@@ -46,7 +46,7 @@ export function elapsed(s: Session, now = Date.now()) {
     Math.floor(((s.ended ?? s.paused ?? now) - s.started - s.pausedMs) / 1000),
   );
 }
-function enter(
+export function enter(
   s: Session,
   phase: Session["phase"],
   seconds: number | null,

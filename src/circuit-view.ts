@@ -16,7 +16,7 @@ export function circuitPreview(lib: Library, settings: Settings, p: Programs) {
       </select></label><small>${esc(options[0]?.instructions ?? "No available movement. Review exercises to avoid in Settings.")}</small></li>`;
   });
   return `<p class="eyebrow">Standalone workout</p><h1>${circuit.title}</h1>
-    <p>30 seconds per exercise, with 10 seconds to move to the next. Switch sides halfway through the side plank.</p>
+    <p>Take 10 seconds to get ready before the first exercise. Work for 30 seconds per exercise and rest for 10 seconds between exercises. Switch sides halfway through the side plank.</p>
     <form id="circuit"><label>Rounds<select name="rounds">${[1, 2, 3]
       .map((n) =>
         opt(

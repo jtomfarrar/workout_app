@@ -27,7 +27,7 @@ The app runs from a production static build. Checkpoints 1–6 are implemented a
 - Progression uses actual performance, available increments, reserve, discomfort, interruption and fatigue signals. Each saved set retains the recommendation rationale and any adjustment. JSON restores definitions and the full log. CSV exports individual sets.
 - Production assets, data and icons are cached under the deployment subdirectory. Updates wait for tabs to close. Notices preserve unsaved edits and active workout state.
 
-- Today offers the classic 7-Minute Workout with or without an enrollment. One, two and three rounds take 7:50, 15:50 and 23:50. The same 10-second transition joins consecutive rounds. Optional warm-up and cooldown add time separately. Substitutions follow the equipment profile and exercise exclusions.
+- Today offers the classic 7-Minute Workout with or without an enrollment. A single 10-second opening rest follows any warm-up and announces the first exercise. One, two and three rounds take 8:00, 16:00 and 24:00. The same 10-second transition joins consecutive rounds. Optional warm-up and cooldown add time separately. Substitutions follow the equipment profile and exercise exclusions.
 - Circuit sessions record timed intervals in History. A session marker excludes those records from strength prescriptions, fatigue and rep trends. After a suspended player misses deadlines, the next exercise receives its full interval. Older restored catalogs gain missing bundled movements.
 
 ## Verification

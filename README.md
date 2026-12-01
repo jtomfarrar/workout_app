@@ -54,7 +54,7 @@ If Safari on iPhone is silent, try the samples with Silent Mode off and media vo
 
 Open **Today → Preview 7-Minute Workout**. Choose one, two or three rounds. Open **Exercises and substitutions** to read movement instructions or choose alternatives. A 4-minute warm-up and a 1-minute cooldown can each be added to the displayed time.
 
-Tap **Start circuit**. Each exercise lasts 30 seconds. During each 10-second rest, the player names the next exercise. Listen for three countdown beeps and a longer tone at zero. During the side plank, switch sides at the halfway cue. The last side plank ends the circuit immediately. One round takes **7:50**, two take **15:50**, and three take **23:50**, including the 10 seconds between rounds.
+Tap **Start circuit**. A 10-second rest gives you time to get into position for the first exercise, after the warm-up if selected. Each exercise lasts 30 seconds. During each 10-second rest, the player names the next exercise. Listen for three countdown beeps and a longer tone at zero. During the side plank, switch sides at the halfway cue. The last side plank ends the circuit immediately. One round takes **8:00**, two take **16:00**, and three take **24:00**, including the 10 seconds between rounds.
 
 History records the completed intervals and time. Foundation scheduling and resistance recommendations use their own records. The circuit sequence comes from [Klika and Jordan (2013)](https://doi.org/10.1249/FIT.0b013e31828cb1e8).
 

@@ -1,5 +1,5 @@
 import definition from "./data/seven-minute.json";
-import { beginWork, finish, record, start } from "./engine";
+import { beginWork, enter, finish, record, start } from "./engine";
 import type { Session, Settings, State, Step } from "./model";
 import { allowed, alternatives, type Library } from "./training";
 
@@ -7,7 +7,7 @@ export const circuit = definition;
 
 export function circuitDuration(rounds: number) {
   const count = rounds * circuit.stations.length;
-  return count * circuit.work + (count - 1) * circuit.rest;
+  return count * (circuit.rest + circuit.work);
 }
 
 export function stationOptions(slot: number, lib: Library, settings: Settings) {
@@ -73,7 +73,7 @@ export function startCircuit(
     now,
   );
   session.kind = "seven-minute";
-  if (!warmup) beginWork(session, now);
+  if (!warmup) enter(session, "rest", circuit.rest, now);
   return session;
 }
 
@@ -106,7 +106,9 @@ export function advanceCircuit(state: State, now = Date.now()) {
   else {
     // Anchor normal ticks to the deadline. After suspension, give the next
     // exercise its full interval instead of logging unseen exercises.
-    beginWork(s, now - deadline > 1000 ? now : deadline);
+    const nextStart = now - deadline > 1000 ? now : deadline;
+    if (s.phase === "warmup") enter(s, "rest", circuit.rest, nextStart);
+    else beginWork(s, nextStart);
   }
 }
 

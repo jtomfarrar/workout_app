@@ -466,16 +466,20 @@ try {
   await field("rounds").selectOption("3");
   await field("warmup").check();
   await field("cooldown").check();
-  assert.equal(await page.locator("#circuit-duration").innerText(), "28:50");
+  assert.equal(await page.locator("#circuit-duration").innerText(), "29:00");
   await field("rounds").selectOption("1");
   await field("warmup").uncheck();
   await field("cooldown").uncheck();
-  assert.equal(await page.locator("#circuit-duration").innerText(), "7:50");
+  assert.equal(await page.locator("#circuit-duration").innerText(), "8:00");
   await page.getByText("Exercises and substitutions", {exact: true}).click();
   await field("station").selectOption("march");
   await click("Start circuit");
-  await heading("March in place");
+  await heading("Rest");
+  await page.getByText("Up next · March in place", {exact: true}).waitFor();
+  assert.ok(await page.evaluate(() => window.spoken.includes("Rest. Up next, March in place.")));
   await page.waitForFunction(() => window.tones.length > 0);
+  await runCountdown();
+  await heading("March in place");
   await runCountdown();
   await heading("Rest");
   assert.ok(await page.evaluate(() => window.spoken.includes("Rest. Up next, Wall sit.")));
@@ -541,7 +545,8 @@ try {
   );
   await click("Preview 7-Minute Workout");
   await click("Start circuit");
-  await heading("Jumping jacks");
+  await heading("Rest");
+  await page.getByText("Up next · Jumping jacks", {exact: true}).waitFor();
 
   // A non-localhost HTTP origin has the same secure-context restriction as a LAN IP.
   await page.goto(url.replace("127.0.0.1", "workout.test"));
