@@ -303,13 +303,25 @@ export function upgradePrograms(p: Programs, bundled: Programs): Programs {
   const home = p.bodyweight.maxSets > maxHomeSets
     ? { ...p.bodyweight, maxSets: maxHomeSets }
     : p.bodyweight;
+  const bundledHome = bundled.bodyweight;
+  const last = home.exercises.length - 1;
+  const legacyArnold = (home.name === bundledHome.name || home.name === "Arnold home workout") &&
+    home.exercises[last] === "chin" && bundledHome.exercises[last] === "pullup" &&
+    home.exercises.length === bundledHome.exercises.length &&
+    home.exercises.slice(0, last).every((id, index) => id === bundledHome.exercises[index]);
+  let setReps = home.setReps ?? bundledHome.setReps;
+  if (legacyArnold && setReps?.chin) {
+    const { chin, ...remaining } = setReps;
+    setReps = { ...remaining, pullup: remaining.pullup ?? chin };
+  }
   return {
     ...p,
     setPace: p.setPace ?? bundled.setPace,
     bodyweight: {
       ...home,
       name: home.name === "Arnold home workout" ? bundled.bodyweight.name : home.name,
-      setReps: home.setReps ?? bundled.bodyweight.setReps,
+      exercises: legacyArnold ? [...bundledHome.exercises] : home.exercises,
+      setReps,
       repTargets: home.repTargets ?? bundled.bodyweight.repTargets,
       pace: !home.repTargets && home.pace === 60 ? bundled.bodyweight.pace : home.pace,
       rest: !home.repTargets && home.rest === 30 ? bundled.bodyweight.rest : home.rest,

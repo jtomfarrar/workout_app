@@ -18,11 +18,11 @@ The project began with the *Arnold Schwarzenegger Home Workout* as presented in 
 6. Bent-over Twist
 7. Squat (Bodyweight)
 8. Calf Raise (Bodyweight)
-9. Pull-ups (underhand grip)
+9. Pull-ups
 
-The original notes call the final exercise a chin-up. In the app, **Pull-ups** means an overhand grip (palms facing away). The Arnold workout uses **Pull-ups (underhand grip)** (palms facing you).
+The Arnold workout finishes with regular **Pull-ups**, performed with palms facing away.
 
-The app uses fixed set targets for the user's adaptation. Returning uses two sets per exercise, and Advanced (the Experienced setting) adds a third set at the same reps. Beginner uses two sets of five fewer reps, except for one set of five underhand pull-ups. The preview allows manual adjustments and shows the estimated duration. Work and rest default to 45 and 15 seconds.
+The app uses fixed set targets for the user's adaptation. Returning uses two sets per exercise, and Advanced (the Experienced setting) adds a third set at the same reps. Beginner uses two sets of five fewer reps, except for one set of five overhand pull-ups. The preview allows manual adjustments and shows the estimated duration. Work and rest default to 45 and 15 seconds.
 
 ## Classic 7-Minute Workout
 

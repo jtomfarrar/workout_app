@@ -85,7 +85,8 @@ test.each([
     const {steps} = draft("home", p, lib, profile, []);
     for (const [slot, target] of reps.entries()) {
       const group = steps.filter(step => step.slot === slot);
-      const count = experience === "Beginner" && group[0].original === "chin" ? 1 : sets;
+      if (slot === 8) expect(group[0]).toMatchObject({ exercise: "pullup", name: "Pull-ups" });
+      const count = experience === "Beginner" && slot === 8 ? 1 : sets;
       expect(group.map(step => step.target)).toEqual(Array(count).fill(target));
       expect(group.every(step => step.sets === count && step.work === 45 && step.rest === 15)).toBe(true);
     }
@@ -117,6 +118,19 @@ test("old program backups gain new standalone defaults while preserving custom i
   expect(upgradePrograms({...legacy, bodyweight:{...legacy.bodyweight,pace:50,rest:20}},p).bodyweight)
     .toMatchObject({pace:50,rest:20,repTargets:p.bodyweight.repTargets});
 });
+test("older Arnold definitions adopt overhand pull-ups for future workouts", () => {
+  const { pullup, ...presets } = p.bodyweight.setReps;
+  const legacy = { ...p.bodyweight,
+    exercises: [...p.bodyweight.exercises.slice(0, -1), "chin"],
+    setReps: { ...presets, chin: { ...pullup, Returning: [4, 6] } },
+  };
+  const upgraded = upgradePrograms({ ...p, bodyweight: legacy }, p);
+  const sets = draft("home", upgraded, lib, { ...settings, experience: "Returning" }, []).steps.slice(-2);
+  expect(sets.map(s => [s.exercise, s.target])).toEqual([["pullup", 4], ["pullup", 6]]);
+  expect(upgradePrograms(upgraded, p)).toEqual(upgraded);
+  const custom = { ...legacy, exercises: ["pushup", "chin"] };
+  expect(upgradePrograms({ ...p, bodyweight: custom }, p).bodyweight).toEqual(custom);
+});
 test("every Foundation set uses the shared pace and the exercise's own rest", () => {
   for (const template of ["A", "B", "C"] as const) {
     const steps = draft(template, p, lib, settings, []).steps;
@@ -132,11 +146,11 @@ test("capacity, equipment, exclusions and substitution preserve appropriate targ
   const d = draft("home", p, lib, s, []);
   expect(
     d.steps.some((x) =>
-      ["pushup", "chin", "dip", "body-row"].includes(x.exercise),
+      ["pushup", "pullup", "chin", "dip", "body-row"].includes(x.exercise),
     ),
   ).toBe(false);
   expect(
-    d.steps.some((x) => x.original === "chin" && x.exercise === "db-row"),
+    d.steps.some((x) => x.original === "pullup" && x.exercise === "db-row"),
   ).toBe(true);
 });
 function exposure(
@@ -318,7 +332,7 @@ test.each([
   const old = { ...lib.get("chin")!, name: chinName };
   const overhand = { ...lib.get("pullup")!, name: pullupName };
   const installed = installedCatalog(lib, [old, overhand]);
-  const steps = draft("home", p, installed, { ...settings, experience: "Returning" }, []).steps.filter(s => s.exercise === old.id);
+  const steps = draft("C", p, installed, settings, []).steps.filter(s => s.exercise === old.id);
   expect(steps[0].name).toBe("Pull-ups (underhand grip)");
   expect(draft("A", p, installed, settings, []).steps.at(-1)).toMatchObject({ exercise: "pullup", name: "Pull-ups" });
   const legacy = steps.map(s => ({ ...s, name: old.name }));
