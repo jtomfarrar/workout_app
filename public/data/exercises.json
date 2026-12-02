@@ -121,7 +121,7 @@
   },
   {
     "id": "chin",
-    "name": "Pull-ups",
+    "name": "Pull-ups (underhand grip)",
     "pattern": "vertical pull",
     "equipment": "bar",
     "load": "bodyweight",
@@ -166,7 +166,7 @@
   },
   {
     "id": "pullup",
-    "name": "Pull-ups (overhand grip)",
+    "name": "Pull-ups",
     "pattern": "vertical pull",
     "equipment": "bar",
     "load": "bodyweight",

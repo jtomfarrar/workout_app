@@ -198,8 +198,8 @@ export function catalog(raw: Exercise[]) {
 }
 // Older backups and in-progress workouts carry snapshots of these bundled names.
 function updatedExerciseName(id: string, name: string, bundled: Map<string, Exercise>) {
-  if ((id === "chin" && name === "Chin-Up (Bodyweight)") ||
-      (id === "pullup" && name === "Pull-Up")) {
+  if ((id === "chin" && ["Chin-Up (Bodyweight)", "Pull-ups"].includes(name)) ||
+      (id === "pullup" && ["Pull-Up", "Pull-ups (overhand grip)"].includes(name))) {
     return bundled.get(id)?.name ?? name;
   }
   return name;

@@ -328,7 +328,7 @@ Prioritize exercise quality and useful variations rather than an unnecessarily l
 | Horizontal pushing | Push-up, dumbbell floor press, close-grip push-up |
 | Vertical pushing | Standing dumbbell overhead press |
 | Horizontal pulling | Bent-over dumbbell row, single-arm dumbbell row |
-| Vertical pulling | Pull-ups with an underhand or overhand grip, controlled negative pull-up where appropriate |
+| Vertical pulling | Pull-ups (overhand by default), underhand pull-ups, controlled negative pull-up where appropriate |
 | Shoulder accessories | Lateral raise, reverse fly |
 | Arm accessories | Dumbbell curl, hammer curl, triceps extension |
 | Core stability | Plank, side plank, dead bug, bird dog |
@@ -445,7 +445,7 @@ These phases are proposed programming conventions, not mandatory physiological r
 - Dumbbell floor press.
 - Dumbbell Romanian deadlift.
 - Plank.
-- Pull-ups (overhand grip) or a suitable pulling alternative.
+- Pull-ups or a suitable pulling alternative.
 
 **Workout B**
 
