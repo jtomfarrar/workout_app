@@ -55,6 +55,12 @@ export interface Exercise {
   alternative: string;
 }
 export type Template = "A" | "B" | "C";
+export type ArnoldLevel = "Beginner" | "Returning" | "Advanced";
+export function arnoldLevel(experience: string): ArnoldLevel {
+  if (experience === "Experienced" || experience === "Advanced") return "Advanced";
+  return experience === "Returning" ? "Returning" : "Beginner";
+}
+
 export interface Programs {
   pairs?: Partial<Record<Template, number[]>>;
   version: number;
@@ -67,6 +73,8 @@ export interface Programs {
   bodyweight: {
     name: string;
     exercises: string[];
+    setReps?: Record<string, Record<ArnoldLevel, number[]>>;
+    // Legacy backups stored whole-exercise targets.
     repTotals?: Record<string, { beginner: number; advanced: number }>;
     repTargets?: { default: number } & Record<string, number>;
     pace?: number;
@@ -199,6 +207,14 @@ export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
       Object.values(totals).some(t => !t || !Number.isInteger(t.beginner) || t.beginner < 1 ||
         !Number.isInteger(t.advanced) || t.advanced < t.beginner)))
     throw Error("Invalid standalone rep totals.");
+  const presets = p.bodyweight.setReps;
+  if (presets !== undefined && (!presets || typeof presets !== "object" || Array.isArray(presets) ||
+      Object.values(presets).some(levels => (["Beginner", "Returning", "Advanced"] as const).some(level => {
+        const reps = levels?.[level];
+        return !Array.isArray(reps) || !reps.length || reps.length > maxHomeSets ||
+          reps.some(n => !Number.isInteger(n) || n < 1 || n > 999);
+      }))))
+    throw Error("Invalid standalone set prescriptions.");
   const lists = [
     p.foundation.A,
     p.foundation.B,
@@ -261,7 +277,7 @@ export function upgradePrograms(p: Programs, bundled: Programs): Programs {
     bodyweight: {
       ...home,
       name: home.name === "Arnold home workout" ? bundled.bodyweight.name : home.name,
-      repTotals: home.repTotals ?? bundled.bodyweight.repTotals,
+      setReps: home.setReps ?? bundled.bodyweight.setReps,
       repTargets: home.repTargets ?? bundled.bodyweight.repTargets,
       pace: !home.repTargets && home.pace === 60 ? bundled.bodyweight.pace : home.pace,
       rest: !home.repTargets && home.rest === 30 ? bundled.bodyweight.rest : home.rest,

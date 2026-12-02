@@ -124,6 +124,7 @@ try {
   await page.getByLabel("Countdown sounds").uncheck();
   await page.getByLabel("Secured, load-rated dip / row supports").check();
   await field("pull").fill("2");
+  await field("experience").selectOption("Returning");
   await click("Save settings");
   await heading("Today");
   await page.reload();
@@ -179,11 +180,11 @@ try {
   assert.equal(await photos.getByRole("link").getAttribute("href"), "https://imgur.com/gallery/yYmEOnO");
   await photos.locator("summary").click();
   const pushPreview = page.locator("section").filter({has: page.getByRole("heading", {name: "Push Up", exact: true})});
-  await pushPreview.getByText(/25 reps total · 9 \+ 8 \+ 8/).waitFor();
+  await pushPreview.getByText(/40 reps total · 20 \+ 20/).waitFor();
   await pushPreview.locator("summary").click();
-  await pushPreview.getByLabel("Sets", {exact: true}).fill("2");
+  await pushPreview.getByLabel("Sets", {exact: true}).fill("3");
   await pushPreview.getByRole("button", {name:"Apply adjustment"}).click();
-  await pushPreview.getByText(/25 reps total · 13 \+ 12/).waitFor();
+  await pushPreview.getByText(/60 reps total · 20 \+ 20 \+ 20/).waitFor();
   await click("Begin workout");
   await heading("Warm-up");
   await click("Finish warm-up");
@@ -200,7 +201,7 @@ try {
   await heading("Push Up");
   await page.clock.fastForward(46000);
   await heading("Rest");
-  assert.equal(await field("actual").inputValue(), "13");
+  assert.equal(await field("actual").inputValue(), "20");
   assert.equal((await readState()).active.records.length, 0);
   const rest = (await readState()).active;
   assert.equal(rest.deadline - rest.since, 15000);

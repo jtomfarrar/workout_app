@@ -14,4 +14,4 @@ The project began with the *Arnold Schwarzenegger Home Workout* as presented in 
 8. Calf Raise (Bodyweight)
 9. Chin-Up (Bodyweight)
 
-The app divides Arnold’s total rep targets across the available sets. Beginner and Returning use his beginner totals. Experienced uses the advanced totals, including 60 squats. A short session or a lower push-up or chin-up capacity can reduce the planned total. Its defaults are 45 seconds of work and 15 seconds of rest.
+The app uses fixed set targets for the user's adaptation. Returning uses two sets per exercise, and Advanced (the Experienced setting) adds a third set at the same reps. Beginner uses two sets of five fewer reps, except for one set of five chin-ups. The preview allows manual adjustments and shows the estimated duration. Work and rest default to 45 and 15 seconds.

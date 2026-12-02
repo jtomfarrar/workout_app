@@ -1,3 +1,4 @@
+import { arnoldLevel } from "./model";
 import type {
   Exercise,
   Programs,
@@ -178,8 +179,7 @@ export function draft(
     ids = home ? p.bodyweight.exercises : p.foundation[template];
   const groups: Step[][] = [],
     missing: string[] = [];
-  const goals = new Map<number, { total: number; perSet: number }>();
-  const level = s.experience === "Experienced" ? "advanced" : "beginner";
+  const level = arnoldLevel(s.experience);
   ids.forEach((original, slot) => {
     const o = overrides[slot] ?? {},
       choices = alternatives(original, lib, s);
@@ -189,8 +189,10 @@ export function draft(
       return;
     }
     const targets = home && e.type === "reps" ? p.bodyweight.repTargets : undefined;
+    const preset = home ? p.bodyweight.setReps?.[original]?.[level] : undefined;
+    const usePresetReps = preset && e.id === original && e.type === "reps";
     const rec = recommend(e, s, history, Date.now(), targets?.[e.id] ?? targets?.default),
-      target = o.target ?? rec.target,
+      target = o.target ?? (usePresetReps ? preset[0] : rec.target),
       weight = o.weight ?? rec.weight;
     if (
       !Number.isInteger(target) ||
@@ -199,7 +201,7 @@ export function draft(
       (e.load !== "bodyweight" && !s.weights.includes(weight))
     )
       throw Error("Choose a valid target and an available weight.");
-    const sets = o.sets ?? (home ? 1 : 2),
+    const sets = o.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : 2),
       pace = home ? (p.bodyweight.pace ?? p.setPace) : p.setPace;
     const work = e.type === "seconds" ? Math.max(pace, target * (e.eachSide ? 2 : 1)) : pace;
     if (
@@ -208,15 +210,10 @@ export function draft(
       sets > (home ? p.bodyweight.maxSets : 5)
     )
       throw Error("Choose 1–5 sets.");
-    const total = home && e.type === "reps" && original === e.id
-      ? p.bodyweight.repTotals?.[original]?.[level] : undefined;
     let reason = rec.reason;
-    if (total && o.target === undefined) {
-      const capacity = e.id === "chin" ? s.pull : e.id === "pushup" ? s.push : null;
-      const pacedReps = targets?.[e.id] ?? Math.floor(pace / e.secondsPerRep);
-      reason = `Arnold’s ${level} goal is ${total} reps across all sets.`;
+    if (usePresetReps) {
+      reason = `${level} Arnold workout prescription.`;
       if ("reviewDiscomfort" in rec) reason += " " + rec.reason;
-      goals.set(slot, { total, perSet: Math.max(1, Math.min(pacedReps, capacity ?? Infinity)) });
     }
     groups.push(
       Array.from({ length: sets }, (_, i) => ({
@@ -226,7 +223,7 @@ export function draft(
         name: e.name,
         set: i + 1,
         sets,
-        target,
+        target: usePresetReps && o.target === undefined ? preset[Math.min(i, preset.length - 1)] : target,
         type: e.type,
         weight: e.load === "bodyweight" ? 0 : weight,
         load: e.load,
@@ -258,37 +255,7 @@ export function draft(
       g === first ? paired : g === second ? [] : g,
     );
   }
-  if (home) {
-    // Allocate the next interval where it adds the most reps toward an unfinished goal.
-    // Once goals fit, spread the remaining time across movements as before.
-    function additionalReps(group: Step[]) {
-      const goal = goals.get(group[0].slot);
-      return goal ? Math.max(0, Math.min(goal.perSet, goal.total - group.length * goal.perSet)) : 0;
-    }
-    while (true) {
-      const candidates = groups.filter(g => overrides[g[0].slot]?.sets === undefined &&
-        g.length < Math.min(p.bodyweight.maxSets, goals.get(g[0].slot)?.total ?? Infinity));
-      candidates.sort((a, b) => additionalReps(b) - additionalReps(a) || a.length - b.length);
-      const added = candidates.some(g => {
-        g.push({ ...g[0], set: g.length + 1 });
-        if (estimate(groups.flat(), p) <= s.minutes * 60) {
-          g.forEach(x => x.sets = g.length);
-          return true;
-        }
-        g.pop();
-        return false;
-      });
-      if (!added) break;
-    }
-    for (const group of groups) {
-      const goal = goals.get(group[0].slot);
-      if (!goal) continue;
-      const planned = Math.max(group.length, Math.min(goal.total, group.length * goal.perSet));
-      group.forEach((step, i) => {
-        step.target = Math.floor(planned / group.length) + (i < planned % group.length ? 1 : 0);
-      });
-    }
-  } else {
+  if (!home) {
     for (const g of [...groups].reverse()) {
       if (estimate(sequence(), p) <= s.minutes * 60) break;
       if (overrides[g[0].slot]?.sets !== undefined) continue;

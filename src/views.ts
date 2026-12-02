@@ -1,4 +1,5 @@
 import {
+  arnoldLevel,
   dateKey,
   weekdays,
   type Enrollment,
@@ -180,7 +181,7 @@ export function previewView(
   ${missing.length ? `<p class="note">Omitted because no available alternative fits: ${missing.map(esc).join(", ")}.</p>` : ""}
   ${fatigue(s.history) ? '<p class="note">Several recent movements felt unusually hard. Consider reducing sets for this session.</p>' : ""}
   ${btn("start", "Begin workout", true)}
-  ${t === "home" ? `<p>Using ${s.settings!.experience === "Experienced" ? "advanced" : "beginner"} rep totals from Arnold Schwarzenegger’s <a href="https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home" target="_blank" rel="noopener noreferrer">Stay Fit, Stay at Home</a>. Short workouts and your push-up or chin-up capacity can reduce the planned total.</p>
+  ${t === "home" ? `<p>${arnoldLevel(s.settings!.experience)} set targets for this adaptation of Arnold Schwarzenegger’s <a href="https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home" target="_blank" rel="noopener noreferrer">Stay Fit, Stay at Home</a>. Adjust sets or reps below to fit your session.</p>
   <details id="arnold-photos"><summary>Arnold’s exercise photos (online)</summary>
   <iframe title="Arnold’s exercise photo gallery" data-src="https://imgur.com/a/yYmEOnO/embed?pub=true&amp;context=false&amp;analytics=false" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
   <a href="https://imgur.com/gallery/yYmEOnO" target="_blank" rel="noopener noreferrer">Open the gallery on Imgur</a></details>` : ""}
@@ -189,7 +190,7 @@ export function previewView(
     .map((x) => {
       const e = lib.get(x.exercise)!,
         orig = lib.get(x.original)!;
-      const autoReps = t === "home" && e.id === orig.id && e.type === "reps" && !!p.bodyweight.repTotals?.[e.id];
+      const autoReps = t === "home" && e.id === orig.id && e.type === "reps" && !!p.bodyweight.setReps?.[e.id];
       const targets = steps.filter(step => step.slot === x.slot).map(step => step.target);
       const prescription = autoReps
         ? `${targets.reduce((sum, reps) => sum + reps, 0)} reps total · ${targets.join(" + ")}`

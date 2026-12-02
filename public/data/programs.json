@@ -24,16 +24,16 @@
       "calf",
       "chin"
     ],
-    "repTotals": {
-      "pushup": { "beginner": 25, "advanced": 50 },
-      "dip": { "beginner": 20, "advanced": 50 },
-      "body-row": { "beginner": 30, "advanced": 50 },
-      "situp": { "beginner": 30, "advanced": 100 },
-      "leg-raise": { "beginner": 25, "advanced": 50 },
-      "twist": { "beginner": 25, "advanced": 50 },
-      "squat": { "beginner": 25, "advanced": 60 },
-      "calf": { "beginner": 25, "advanced": 50 },
-      "chin": { "beginner": 10, "advanced": 30 }
+    "setReps": {
+      "pushup": {"Beginner": [15, 15], "Returning": [20, 20], "Advanced": [20, 20, 20]},
+      "dip": {"Beginner": [5, 5], "Returning": [10, 10], "Advanced": [10, 10, 10]},
+      "body-row": {"Beginner": [10, 10], "Returning": [15, 15], "Advanced": [15, 15, 15]},
+      "situp": {"Beginner": [20, 20], "Returning": [25, 25], "Advanced": [25, 25, 25]},
+      "leg-raise": {"Beginner": [10, 10], "Returning": [15, 15], "Advanced": [15, 15, 15]},
+      "twist": {"Beginner": [15, 15], "Returning": [20, 20], "Advanced": [20, 20, 20]},
+      "squat": {"Beginner": [10, 10], "Returning": [15, 15], "Advanced": [15, 15, 15]},
+      "calf": {"Beginner": [10, 10], "Returning": [15, 15], "Advanced": [15, 15, 15]},
+      "chin": {"Beginner": [5], "Returning": [5, 5], "Advanced": [5, 5, 5]}
     },
     "repTargets": { "default": 10, "pushup": 15, "situp": 25 },
     "rest": 15,
