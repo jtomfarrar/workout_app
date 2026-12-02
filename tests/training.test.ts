@@ -6,11 +6,13 @@ import {
   defaults,
   empty,
   upgradePrograms,
+  installedCatalog,
+  type Step,
   type Exercise,
   type Entry,
   type Template,
 } from "../src/model";
-import { draft, estimate, recommend, fatigue } from "../src/training";
+import { draft, estimate, recommend, fatigue, playerAlternatives } from "../src/training";
 import { day, enroll, reschedule, changeDays } from "../src/scheduler";
 import { start, beginWork, beginRepRest, record, finish } from "../src/engine";
 import { backup, restore, csv } from "../src/backup";
@@ -59,6 +61,9 @@ test("time budget includes both sides, transitions, adjustment and rest", () => 
   expect(row.work).toBe(45); // Both sides share the timed rep set.
   const hold = draft("B", p, lib, settings, [], {4: {target: 30}}).steps.find(x=>x.exercise==="side-plank")!;
   expect(hold.work).toBe(60);
+  const timed = start("Hold", [hold], 0, 0, "program", 0, 0);
+  beginWork(timed, 0);
+  expect(timed.deadline).toBe(60000);
   expect(estimate([row], p)).toBe(
     p.warmup + p.cooldown + row.work + row.rest + p.transition + p.adjustment,
   );
@@ -117,7 +122,7 @@ test("every Foundation set uses the shared pace and the exercise's own rest", ()
     for (const step of steps) {
       expect(step.pace).toBe(45);
       expect(step.work).toBeGreaterThanOrEqual(45);
-      expect(step.rest).toBe(lib.get(step.exercise)!.rest);
+      expect(step.rest).toBe(30);
     }
   }
 });
@@ -205,10 +210,102 @@ test("restores supported set limits and repairs older installed definitions", ()
   expect(() => restore(backup(empty(), lib, withLimit(6)))).toThrow();
   expect(upgradePrograms(withLimit(6), p)).toEqual(p);
 });
-test("default Foundation sessions have a calculated 25–35 minute duration", () => {
+test("Foundation estimates the prescribed work independently of preferred minutes", () => {
   for (const t of ["A", "B", "C"] as Template[]) {
-    const seconds = estimate(draft(t, p, lib, settings, []).steps, p);
-    expect(seconds, t + " estimate " + seconds).toBeGreaterThanOrEqual(1500);
-    expect(seconds).toBeLessThanOrEqual(2100);
+    const baseline = draft(t, p, lib, settings, []).steps;
+    const short = draft(t, p, lib, { ...settings, minutes: 10 }, []).steps;
+    expect(short).toEqual(baseline);
+    expect(estimate(short, p)).toBeGreaterThan(600);
+    expect(draft(t, p, lib, { ...settings, minutes: 60 }, []).steps).toEqual(baseline);
+  }
+});
+
+function completed(steps: Step[], enrollment: string | null = "foundation") {
+  const session = start("Workout", steps, 0, 0, enrollment, enrollment ? 0 : null);
+  session.records = steps.map(step => ({
+    ...step, actual: step.target, rir: null, skipped: false, pain: false, elapsed: step.work,
+  }));
+  session.ended = Date.now();
+  session.phase = "done";
+  session.cursor = steps.length;
+  return session;
+}
+
+test("Foundation increases reps and hold targets after repeated unrated work in the program", () => {
+  const initial = draft("A", p, lib, settings, []).steps;
+  const first = completed(initial);
+  const standalone = completed(initial, null);
+  const next = (history: typeof first[]) => draft("A", p, lib, settings, history).steps;
+  expect(next([first, standalone]).map(s => s.target)).toEqual(initial.map(s => s.target));
+  const increased = next([first, standalone, completed(initial)]);
+  expect(increased.map(s => s.target)).toEqual(initial.map(s => s.target + (s.type === "seconds" ? 5 : 1)));
+  expect(next([first, completed(initial), completed(increased)]).map(s => s.target))
+    .toEqual(increased.map(s => s.target));
+  for (const issue of [{ rir: 1 }, { actual: 0 }, { skipped: true }, { pain: true }]) {
+    const difficult = completed(initial);
+    Object.assign(difficult.records[0], issue);
+    expect(next([first, difficult])[0].target).toBe(initial[0].target);
+  }
+  expect(next([first, { ...first, partial: true }])[0].target).toBe(initial[0].target);
+});
+
+test("two top-range completions can add a third set when a heavier weight is unavailable", () => {
+  const profile = { ...settings, weights: [10, 20], minutes: 10 };
+  const initial = draft("A", p, lib, profile, []).steps.map(step => ({
+    ...step, target: lib.get(step.exercise)!.range[1],
+  }));
+  const log = [completed(initial), completed(initial)];
+  const next = draft("A", p, lib, profile, log).steps;
+  for (const step of initial) {
+    const group = next.filter(s => s.slot === step.slot);
+    expect(group).toHaveLength(3);
+    expect(group.reduce((sum, s) => sum + s.target, 0)).toBeGreaterThan(2 * step.target);
+    expect(group[0].weight).toBe(step.weight);
+  }
+  expect(draft("A", p, lib, profile, [...log, completed(next)]).steps.map(s => s.sets))
+    .toEqual(next.map(s => s.sets));
+  const unrated = draft("A", p, lib, settings, log).steps.find(s => s.exercise === "goblet")!;
+  expect(unrated).toMatchObject({ weight: 10, target: 12, sets: 2 });
+  for (const h of log) for (const row of h.records) row.rir = 2;
+  expect(draft("A", p, lib, settings, log).steps.find(s => s.exercise === "goblet"))
+    .toMatchObject({ weight: 12, target: 8 });
+});
+
+test("installed definitions adopt 30-second rests and retain custom intervals and saved steps", () => {
+  const legacy = { ...lib.get("goblet")!, rest: 75 };
+  const custom = { ...lib.get("plank")!, rest: 40 };
+  const oldSteps = draft("A", p, lib, settings, []).steps.map(s => ({ ...s, rest: 75 }));
+  const session = completed(oldSteps);
+  const merged = installedCatalog(lib, [legacy, custom]);
+  const next = draft("A", p, merged, settings, [session]).steps;
+  expect(next.find(s => s.exercise === "goblet")?.rest).toBe(30);
+  expect(next.find(s => s.exercise === "plank")?.rest).toBe(40);
+  expect(session.steps.every(s => s.rest === 75)).toBe(true);
+});
+
+test("bar work closes Foundation and Arnold sessions, including substitutions and extra sets", () => {
+  for (const template of ["A", "C", "home"] as const) {
+    const steps = draft(template, p, lib, settings, []).steps;
+    const bar = steps.filter(step => lib.get(step.exercise)!.equipment === "bar");
+    expect(bar.length).toBeGreaterThan(0);
+    expect(steps.slice(-bar.length)).toEqual(bar);
+    const slot = bar[0].slot;
+    const adjusted = draft(template, p, lib, settings, [], { [slot]: { exercise: "chin", sets: 3 } }).steps;
+    expect(adjusted.slice(-3).map(step => step.exercise)).toEqual(["chin", "chin", "chin"]);
+    const fallback = draft(template, p, lib, { ...settings, pull: 0 }, []).steps;
+    expect(fallback.at(-1)).toMatchObject({ slot, exercise: "db-row" });
+  }
+  const group = draft("A", p, lib, settings, []).steps;
+  const bar = group.filter(step => step.original === "pullup");
+  const other = group.find(step => step.exercise === "goblet")!;
+  for (const [steps, cursor, allowBar] of [
+    [[...bar, other], 0, true],
+    [[other, ...bar], 1, true],
+    [[other, ...bar, other], 1, false],
+    [[bar[0], other, bar[1]], 0, false],
+  ] as const) {
+    const session = completed([...steps]);
+    session.cursor = cursor;
+    expect(playerAlternatives(session, lib, settings).some(e => e.equipment === "bar")).toBe(allowBar);
   }
 });

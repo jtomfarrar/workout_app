@@ -35,7 +35,7 @@ Do not assume access to a weight bench, barbell, squat rack, resistance bands, o
 
 ### Training preferences
 
-- Approximately 30 minutes per workout, including warm-up and rest periods.
+- A flexible preference of about 30 minutes per Foundation workout, including warm-up and rest.
 - Three workouts per week initially, with configurable training frequency.
 - Primary emphasis on strength rather than cardiovascular conditioning.
 - Comprehensive full-body training.
@@ -206,7 +206,7 @@ The user should be able to modify these settings subsequently.
 Default configuration:
 
 - Monday, Wednesday, Friday.
-- 30-minute workouts.
+- A preferred workout length of 30 minutes.
 - Full-body strength training.
 - 12-week program.
 - Conservative initial training intensity.
@@ -276,7 +276,7 @@ Provide large, easily accessible controls:
 - Previous step.
 - End workout.
 
-In Foundation and the standalone Arnold workout, use a 45-second default set timer. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. In standalone workouts, automatically submit the displayed count and set feedback when rest expires unless already confirmed. Foundation requires manual rep confirmation. Manual confirmation during rest preserves its deadline.
+In Foundation and the standalone Arnold workout, use a 45-second default set timer. Allow longer timed holds when the two sides together require more time. Default rest is 30 seconds in Foundation and 15 seconds in Arnold. For rep sets, start rest automatically when the timer expires or when the user finishes early. Ask for actual reps during rest. In standalone workouts, automatically submit the displayed count and set feedback when rest expires unless already confirmed. Foundation requires manual rep confirmation. Manual confirmation during rest preserves its deadline.
 
 For timed exercises and rest intervals, automatic advancement may be enabled.
 
@@ -286,8 +286,8 @@ Support optional spoken instructions, for example:
 
 - "Next exercise: goblet squat."
 - "Perform ten repetitions."
-- "Begin set two."
-- "Rest for sixty seconds."
+- "Dips, set 1. 10 reps."
+- "Rest for thirty seconds."
 - "Ten seconds remaining."
 - "Workout complete."
 
@@ -356,7 +356,7 @@ Every exercise should have an entry describing its movement pattern, equipment r
   "loadMode": "single_dumbbell",
   "defaultRepRange": [8, 12],
   "estimatedSecondsPerRep": 3,
-  "defaultRestSeconds": 90,
+  "defaultRestSeconds": 30,
   "unilateral": false,
   "instructions": [
     "Hold a dumbbell close to your chest.",
@@ -442,10 +442,10 @@ These phases are proposed programming conventions, not mandatory physiological r
 **Workout A**
 
 - Goblet squat.
-- Pull-up or suitable pulling alternative.
 - Dumbbell floor press.
 - Dumbbell Romanian deadlift.
 - Plank.
+- Pull-up or suitable pulling alternative.
 
 **Workout B**
 
@@ -458,29 +458,18 @@ These phases are proposed programming conventions, not mandatory physiological r
 **Workout C**
 
 - Dumbbell squat.
-- Chin-up or suitable pulling alternative.
 - Push-up or dumbbell floor press.
 - Dumbbell Romanian deadlift.
 - Suitcase hold.
+- Chin-up or suitable pulling alternative.
+
+Keep bar work together as the first or last exercise in a session. The bundled workouts use the last position. Apply the placement rule when offering substitutions during the workout.
 
 The development agent should review weekly movement balance and ensure that the program includes appropriate pushing, pulling, knee-dominant, hip-dominant, and trunk-stability exercises.
 
 ### 7.4 Workout duration
 
-The 30-minute target is a primary design constraint.
-
-A typical workout should allocate:
-
-| Activity | Time budget |
-|---|---:|
-| Dynamic warm-up | 4 minutes |
-| Primary strength block | 10 minutes |
-| Secondary strength block | 10 minutes |
-| Core or accessory exercises | 4 minutes |
-| Transitions and cooldown | 2 minutes |
-| **Total** | **30 minutes** |
-
-Use two or three sets per primary exercise, as appropriate for the time budget and training phase.
+Use 30 minutes as the default scheduling preference. Start Foundation exercises at two sets. Let recorded performance determine increases in reps, resistance and sets. Show the estimated duration of the full prescription, including workouts that run longer or shorter than the preference.
 
 Pair noncompeting exercises where practical. For example, alternate goblet squats and dumbbell floor presses to make productive use of recovery time.
 
@@ -497,7 +486,7 @@ Account explicitly for:
 
 Do not simply label a workout as 30 minutes without calculating the expected duration.
 
-If a session exceeds its target duration, reduce lower-priority accessory volume before compromising recovery between demanding sets.
+When time is short, let the user reduce sets in the preview. Preserve the full prescription by default.
 
 Users must be permitted to extend rest periods or finish a workout early.
 
@@ -603,14 +592,16 @@ The initial implementation should follow these general rules:
 | Observed performance | Recommended action |
 |---|---|
 | All sets completed comfortably below upper repetition limit | Consider a small repetition increase |
-| Upper repetition limit achieved twice with adequate reserve | Consider increasing resistance |
+| Same targets and load met in two recent program workouts with optional ratings left blank | Add one rep or five seconds per set, up to the exercise maximum |
+| Upper limit achieved twice with at least two reps in reserve on each final set | Try the next available dumbbell increment up to 25% and return to the lower target |
+| Both sets at their prescribed upper limit completed twice without a suitable heavier weight | Spread a higher total rep count or hold time across three sets |
 | Targets achieved with substantial difficulty | Maintain prescription |
 | One session below target | Maintain or modestly reduce repetition target |
 | Repeated inability to achieve minimum repetitions | Reduce resistance or difficulty |
 | Pain or unusual discomfort reported | Stop progression for the exercise and prompt review |
 | Extended interruption in training | Recommend a conservative return to previous training levels |
 
-User approval or adjustment should always be available.
+Use scheduled Foundation history across enrollments for these decisions. Arnold and circuit completions stay in History and do not advance Foundation prescriptions. Users can adjust recommendations in the preview.
 
 Do not increase resistance solely because a new calendar week has begun.
 
@@ -1209,10 +1200,10 @@ The project is not complete until the following requirements have been satisfied
 
 ### Workout duration
 
-- [ ] Default workouts are designed around a 30-minute time budget.
+- [ ] Foundation defaults to a 30-minute preference and 30-second rests.
 - [ ] Duration calculations include warm-up, rest, and transitions.
 - [ ] Unilateral exercise duration is calculated correctly.
-- [ ] Typical prescribed sessions fall approximately within 25–35 minutes.
+- [ ] Changing preferred minutes preserves the prescribed sets and rest. The preview shows the full calculated estimate.
 - [ ] User-controlled rest extensions are respected.
 
 ### Offline operation

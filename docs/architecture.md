@@ -8,6 +8,8 @@ The exercise catalog and the Foundation and Arnold program definitions live in `
 
 Enrollment snapshots contain their own start, weeks, frequency, preferred days and ordered slots. Local calendar dates use YYYY-MM-DD, advanced by calendar days at local noon. Execution timestamps use epoch milliseconds. Session steps snapshot names, units, targets, advice and variants to preserve the original prescription. Performance records use actual counts and per-dumbbell resistance. Holds are recorded in seconds per side. CSV distinguishes elapsed set time from confirmed reps or hold time.
 
+For each new Foundation preview, the planner reads scheduled workout records by exercise across enrollments. It chooses a rep or hold target, dumbbell weight and set count, then estimates the resulting sequence. Preferred minutes are display context. Legacy installed strength definitions with the former 75-second default adopt the bundled 30-second rest for future drafts. An active session resumes from its saved steps.
+
 ## Persistence and recovery
 
 A transaction writes one versioned journal document in IndexedDB. It includes settings, enrollments, active session, completed sessions and backup-reminder timestamp. This favors a simple atomic commit over multiple object stores for a single-user log. The tradeoff is linear write and backup cost as history grows. A revision comparison aborts a stale tab’s write. The UI adopts new state only after transaction completion. Reload a stale tab before continuing. Storage version two adds the backup timestamp to existing version-one documents.

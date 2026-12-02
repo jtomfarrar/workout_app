@@ -196,6 +196,18 @@ export function catalog(raw: Exercise[]) {
     throw Error("An exercise alternative is missing.");
   return map;
 }
+export function installedCatalog(bundled: Map<string, Exercise>, installed: Exercise[]) {
+  const merged = new Map(bundled);
+  for (const exercise of installed) {
+    const current = bundled.get(exercise.id);
+    // Earlier bundled strength movements used a 75-second default.
+    merged.set(exercise.id, current && exercise.rest === 75
+      ? { ...exercise, rest: current.rest }
+      : exercise);
+  }
+  return catalog([...merged.values()]);
+}
+
 const maxHomeSets = 5;
 export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
   const targets = p.bodyweight.repTargets;

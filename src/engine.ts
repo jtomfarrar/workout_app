@@ -66,7 +66,7 @@ export function beginWork(s: Session, now = Date.now()) {
   enter(
     s,
     "work",
-    step.pace || (step.type === "seconds" ? step.work : null),
+    step.type === "seconds" ? step.work : step.pace || null,
     now,
   );
 }

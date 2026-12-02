@@ -35,12 +35,26 @@ export function alternatives(id: string, lib: Library, s: Settings) {
     .map((key) => lib.get(key)!)
     .filter((x) => allowed(x, s));
 }
+// During a session the saved order is fixed. A replacement at the bar must
+// fit entirely into the opening or closing exercise block.
+export function playerAlternatives(session: Session, lib: Library, settings: Settings) {
+  const { steps, cursor } = session;
+  const current = steps[cursor];
+  const last = steps.map(step => step.slot).lastIndexOf(current.slot);
+  const opening = steps.slice(0, cursor).every(step => lib.get(step.exercise)?.equipment === "bar") &&
+    steps.slice(cursor, last + 1).every(step => step.slot === current.slot);
+  const closing = steps.slice(cursor).every(step => step.slot === current.slot);
+  return alternatives(current.original, lib, settings)
+    .filter(e => e.equipment !== "bar" || opening || closing);
+}
+
 export function recommend(
   e: Exercise,
   s: Settings,
   history: Session[],
   now = Date.now(),
   repFloor = 0,
+  foundation = false,
 ) {
   const weights = s.weights;
   const min = Math.max(e.range[0], repFloor),
@@ -52,11 +66,13 @@ export function recommend(
       ? Math.max(1, repFloor, Math.min(min, s.push))
       : min;
   const base = {
+    sets: 2,
     target: initial,
     weight: loaded ? (weights[0] ?? 0) : 0,
     reason: repFloor ? "Standalone rep target. Adjust it in the workout preview." : "Start conservatively and adjust to a comfortable target.",
   };
-  const exposures = history
+  const relevant = foundation ? history.filter(h => h.enrollment !== null) : history;
+  const exposures = relevant
     .filter((h) => h.kind !== "seven-minute")
     .map((h) => ({ h, rows: h.records.filter((r) => r.exercise === e.id) }))
     .filter((x) => x.rows.length)
@@ -71,6 +87,7 @@ export function recommend(
         "Equipment or units changed. Confirm a comfortable available weight.",
     };
   const keep = {
+    sets: foundation && r.sets >= 3 ? 3 : 2,
     target: Math.max(r.target, repFloor),
     weight: r.weight,
     reason: r.target < repFloor ? base.reason :
@@ -101,14 +118,15 @@ export function recommend(
         v.weight === r.weight &&
         (!loaded || v.unit === r.unit),
     );
-  const comfortable = (x: typeof last) =>
-    complete(x) &&
-    x.rows.every((v) => (v.actual ?? 0) >= v.target) &&
-    (x.rows.at(-1)?.rir ?? -1) >= 2;
-  const failed = (x: typeof last) =>
-    complete(x) && x.rows.some((v) => (v.actual ?? 0) < min);
-  if (exposures.length >= 2 && exposures.slice(0, 2).every(failed)) {
+  const metTargets = (x: typeof last) =>
+    complete(x) && x.rows.every(v =>
+      v.actual! >= v.target && (!foundation || v.rir === null || v.rir >= 2));
+  const comfortable = (x: typeof last) => metTargets(x) && (x.rows.at(-1)?.rir ?? -1) >= 2;
+  const recent = exposures.slice(0, 2);
+  const twoRecent = recent.length === 2 && now - (recent[1].h.ended ?? now) <= 21 * 86400000;
+  if (twoRecent && recent.every(x => complete(x) && x.rows.some(v => v.actual! < min))) {
     return {
+      ...base,
       target: min,
       weight: loaded
         ? (weights.filter((w) => w < r.weight).at(-1) ?? r.weight)
@@ -117,33 +135,54 @@ export function recommend(
         "Two exposures below the minimum. Reduce difficulty or use an easier variation.",
     };
   }
-  if (!comfortable(last)) return keep;
-  if (
-    exposures.length >= 2 &&
-    exposures
-      .slice(0, 2)
-      .every((x) => comfortable(x) && x.rows.every((v) => v.actual! >= max))
-  ) {
+  if (foundation && fatigue(relevant))
+    return { ...keep, reason: "Recent sessions showed low reserve across several exercises. Hold this prescription and review recovery." };
+
+  // An unrated completion is evidence of performance, but not evidence of spare capacity.
+  const repeatSuccess = foundation && twoRecent && recent.every(x =>
+    metTargets(x) && x.rows.every(v => v.target === r.target && v.sets === r.sets));
+  if (!comfortable(last) && !repeatSuccess) return keep;
+
+  const confirmedReserve = twoRecent && recent.every(comfortable);
+  const atCeilingTwice = (confirmedReserve || (repeatSuccess && r.target === max)) &&
+    recent.every(x => x.rows.every(v => v.actual! >= max));
+  if (atCeilingTwice) {
     const next = weights.find((w) => w > r.weight);
-    if (loaded && next && next <= r.weight * 1.25)
+    const canLoad = loaded && next !== undefined && next <= r.weight * 1.25;
+    if (canLoad && confirmedReserve)
       return {
+        ...keep,
         target: min,
         weight: next,
-        reason:
-          "Two comfortable exposures at the upper limit. Try the next available weight.",
+        reason: "Two comfortable exposures at the upper limit. Try the next available weight.",
       };
+    if (!canLoad && r.target === max && repeatSuccess && r.sets === 2) {
+      // Spread slightly more total work across three sets, within the exercise range.
+      const increment = e.type === "seconds" ? 5 : 1;
+      const perSet = increment * Math.ceil((2 * max + increment) / (3 * increment));
+      return {
+        ...keep,
+        sets: 3,
+        target: Math.min(max, Math.max(min, perSet)),
+        reason: "You reached the upper target twice. Build volume across three sets.",
+      };
+    }
     return {
       ...keep,
       target: max,
-      reason: loaded
-        ? "Upper target confirmed. Keep this load until a suitable increment is available."
-        : "Upper target confirmed. Maintain or choose a harder variation.",
+      reason: canLoad
+        ? "Upper target reached. Record your final-set reserve to assess a weight increase."
+        : "Upper target reached. Maintain this prescription or choose a harder variation.",
     };
   }
+  const target = Math.min(max, r.target + (e.type === "seconds" ? 5 : 1));
+  if (target <= r.target) return keep;
   return {
     ...keep,
-    target: Math.max(repFloor, Math.min(max, r.target + (e.type === "seconds" ? 5 : 1))),
-    reason: "All targets met with reserve. Try a small target increase.",
+    target,
+    reason: comfortable(last)
+      ? "All targets met with reserve. Try a small target increase."
+      : "All targets met at the same prescription in two workouts. Try a small target increase.",
   };
 }
 export function fatigue(history: Session[]) {
@@ -191,7 +230,7 @@ export function draft(
     const targets = home && e.type === "reps" ? p.bodyweight.repTargets : undefined;
     const preset = home ? p.bodyweight.setReps?.[original]?.[level] : undefined;
     const usePresetReps = preset && e.id === original && e.type === "reps";
-    const rec = recommend(e, s, history, Date.now(), targets?.[e.id] ?? targets?.default),
+    const rec = recommend(e, s, history, Date.now(), targets?.[e.id] ?? targets?.default, !home),
       target = o.target ?? (usePresetReps ? preset[0] : rec.target),
       weight = o.weight ?? rec.weight;
     if (
@@ -201,7 +240,7 @@ export function draft(
       (e.load !== "bodyweight" && !s.weights.includes(weight))
     )
       throw Error("Choose a valid target and an available weight.");
-    const sets = o.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : 2),
+    const sets = o.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : rec.sets),
       pace = home ? (p.bodyweight.pace ?? p.setPace) : p.setPace;
     const work = e.type === "seconds" ? Math.max(pace, target * (e.eachSide ? 2 : 1)) : pace;
     if (
@@ -255,22 +294,13 @@ export function draft(
       g === first ? paired : g === second ? [] : g,
     );
   }
-  if (!home) {
-    for (const g of [...groups].reverse()) {
-      if (estimate(sequence(), p) <= s.minutes * 60) break;
-      if (overrides[g[0].slot]?.sets !== undefined) continue;
-      g.splice(1);
-      g[0].sets = 1;
-    }
-    for (const g of groups.slice(0, 4)) {
-      if (estimate(sequence(), p) >= s.minutes * 54) break;
-      if (g.length !== 2 || overrides[g[0].slot]?.sets !== undefined) continue;
-      g.push({ ...g[0], set: 3 });
-      if (estimate(sequence(), p) > s.minutes * 60) g.pop();
-      else g.forEach((x) => (x.sets = 3));
-    }
-  }
-  return { steps: sequence(), missing };
+  // Keep bar slots (including substitutions) together after any paired sets.
+  // Slot IDs stay stable for preview edits and previously saved sessions.
+  const closing = groups.filter(([step]) =>
+    lib.get(step.original)!.equipment === "bar" || lib.get(step.exercise)!.equipment === "bar");
+  const closingSlots = new Set(closing.map(([step]) => step.slot));
+  const steps = sequence().filter(step => !closingSlots.has(step.slot)).concat(closing.flat());
+  return { steps, missing };
 }
 export function estimate(steps: Step[], p: Programs) {
   let seconds = p.warmup + p.cooldown;

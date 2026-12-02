@@ -375,6 +375,7 @@ try {
   await page.getByText("Until rest", {exact:true}).waitFor();
   const scheduled = (await readState()).active;
   assert.equal(scheduled.deadline - scheduled.since, 45000);
+  assert.ok(scheduled.steps.every(step => step.rest === 30));
   await runCountdown();
   await heading("Rest");
   assert.equal((await readState()).active.records.length, 0);

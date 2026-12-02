@@ -2,6 +2,7 @@ import "./style.css";
 import {
   catalog,
   validatePrograms,
+  installedCatalog,
   upgradePrograms,
   defaults,
   dateKey,
@@ -24,7 +25,7 @@ import {
   player,
   label,
 } from "./views";
-import { draft, alternatives, type Override } from "./training";
+import { draft, playerAlternatives, type Override } from "./training";
 import {
   start,
   record,
@@ -297,7 +298,7 @@ root.addEventListener("submit", (event) => {
         old = a.steps[a.cursor],
         exercise = String(f.get("exercise"));
       if (
-        !alternatives(old.original, library, state.settings!).some(
+        !playerAlternatives(a, library, state.settings!).some(
           (x) => x.id === exercise,
         )
       )
@@ -624,9 +625,7 @@ function applyInstalled() {
   library = bundledLibrary;
   programs = bundledPrograms;
   if (state.installed) {
-    const merged = new Map(bundledLibrary);
-    for (const exercise of state.installed.exercises) merged.set(exercise.id, exercise);
-    library = catalog([...merged.values()]);
+    library = installedCatalog(bundledLibrary, state.installed.exercises);
     programs = validatePrograms(upgradePrograms(state.installed.programs, bundledPrograms), library);
   }
 }

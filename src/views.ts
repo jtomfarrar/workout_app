@@ -13,6 +13,7 @@ import {
 import { addDays, day, enroll } from "./scheduler";
 import {
   alternatives,
+  playerAlternatives,
   draft,
   estimate,
   fatigue,
@@ -176,10 +177,10 @@ export function previewView(
     budget = s.settings!.minutes;
   return (
     title("Workout preview", label(t, p)) +
-    `<p class="target">${clock(seconds)} estimated</p><p>${steps.length} sets · ${budget}-minute budget · warm-up and cooldown included</p>
-  ${seconds > budget * 60 ? '<p class="note">This selection exceeds your time budget. Adjust sets or finish early.</p>' : ""}
+    `<p class="target">${clock(seconds)} estimated</p><p>${steps.length} sets · ${budget}-minute preference · warm-up and cooldown included</p>
+  ${t === "home" && seconds > budget * 60 ? '<p class="note">This selection exceeds your time budget. Adjust sets or finish early.</p>' : ""}
   ${missing.length ? `<p class="note">Omitted because no available alternative fits: ${missing.map(esc).join(", ")}.</p>` : ""}
-  ${fatigue(s.history) ? '<p class="note">Several recent movements felt unusually hard. Consider reducing sets for this session.</p>' : ""}
+  ${fatigue(t === "home" ? s.history : s.history.filter(h => h.enrollment !== null)) ? '<p class="note">Several recent movements felt unusually hard. Consider reducing sets for this session.</p>' : ""}
   ${btn("start", "Begin workout", true)}
   ${t === "home" ? `<p>${arnoldLevel(s.settings!.experience)} set targets for this adaptation of Arnold Schwarzenegger’s <a href="https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home" target="_blank" rel="noopener noreferrer">Stay Fit, Stay at Home</a>. Adjust sets or reps below to fit your session.</p>
   <details id="arnold-photos"><summary>Arnold’s exercise photos (online)</summary>
@@ -196,7 +197,7 @@ export function previewView(
         ? `${targets.reduce((sum, reps) => sum + reps, 0)} reps total · ${targets.join(" + ")}`
         : `${x.sets} × ${x.target} ${x.type}${x.eachSide ? " per side" : ""}`;
       return `<section><h3>${esc(x.name)}</h3>${e.id !== orig.id ? `<p>Replacing ${esc(orig.name)}${orig.pattern !== e.pattern ? " with a different movement pattern" : ""}.</p>` : ""}
-    <p>${prescription} · ${x.pace ? clock(x.pace) + " set timer · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
+    <p>${prescription}${x.load === "bodyweight" ? "" : ` · ${x.weight} ${x.unit} per dumbbell`} · ${x.pace ? clock(x.work) + " set timer · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
     <details><summary>Adjust ${esc(x.name)}</summary><form class="override" data-slot="${x.slot}">
     <label>Exercise<select name="exercise">${alternatives(
       x.original,
@@ -268,7 +269,7 @@ export function player(
     ${
       work && !paused
         ? `<details><summary>Substitute exercise</summary><form id="sub"><label>Alternative<select name="exercise">
-    ${alternatives(step.original, lib, settings)
+    ${playerAlternatives(s, lib, settings)
       .filter((x) => x.id !== step.exercise)
       .map((e) => opt(e.id, e.name, false))
       .join(

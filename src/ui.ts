@@ -49,7 +49,7 @@ export function settingsForm(
   return `<p class="eyebrow">Training profile</p><h1>${first ? "Set up your training" : "Settings"}</h1><form id="settings">
     ${active ? '<fieldset disabled><legend>Training profile · editable after this workout</legend>' : ''}
     ${dayChecks(s.days)}<div class="fields">
-    ${input("minutes", "Workout minutes", s.minutes, "number", 'min="5" max="240" required')}
+    ${input("minutes", "Preferred workout length (minutes)", s.minutes, "number", 'min="5" max="240" required')}
     ${input("start", "Preferred start date", s.start, "date", "required")}
     <label>Experience<select name="experience">${["Beginner", "Returning", "Experienced"].map((x) => opt(x, x, s.experience === x)).join("")}</select></label>
     <label>Weight unit<select name="unit">${["lb", "kg"].map((x) => opt(x, x, s.unit === x)).join("")}</select></label>
