@@ -175,6 +175,10 @@ export function previewView(
   ${missing.length ? `<p class="note">Omitted because no available alternative fits: ${missing.map(esc).join(", ")}.</p>` : ""}
   ${fatigue(s.history) ? '<p class="note">Several recent movements felt unusually hard. Consider reducing sets for this session.</p>' : ""}
   ${btn("start", "Begin workout", true)}
+  ${t === "home" ? `<p>This timed routine adapts Arnold Schwarzenegger’s <a href="https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home" target="_blank" rel="noopener noreferrer">Stay Fit, Stay at Home</a>.</p>
+  <details id="arnold-photos"><summary>Arnold’s exercise photos (online)</summary>
+  <iframe title="Arnold’s exercise photo gallery" data-src="https://imgur.com/a/yYmEOnO/embed" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+  <a href="https://imgur.com/gallery/yYmEOnO" target="_blank" rel="noopener noreferrer">Open the gallery on Imgur</a></details>` : ""}
   ${steps
     .filter((x) => x.set === 1)
     .map((x) => {

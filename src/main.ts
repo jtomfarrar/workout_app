@@ -129,7 +129,7 @@ function render() {
     );
   else if (page === "Circuit")
     root.innerHTML = circuitPreview(library, state.settings, programs);
-  else if (page === "Preview")
+  else if (page === "Preview") {
     root.innerHTML = previewView(
       template(),
       state,
@@ -137,7 +137,13 @@ function render() {
       library,
       overrides,
     );
-  else if (page === "Player" && state.active) {
+    const photos = root.querySelector<HTMLDetailsElement>("#arnold-photos");
+    photos?.addEventListener("toggle", () => {
+      const frame = photos.querySelector("iframe");
+      if (photos.open && frame?.dataset.src && !frame.hasAttribute("src"))
+        frame.src = frame.dataset.src;
+    });
+  } else if (page === "Player" && state.active) {
     root.innerHTML = state.active.kind === "seven-minute" ? circuitPlayer(state.active, library)
       : player(state.active, library, state.settings, programs);
     const form = root.querySelector<HTMLFormElement>("#record");

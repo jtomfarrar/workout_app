@@ -1,6 +1,8 @@
 # Arnold home workout reference
 
-The reference for the standalone bodyweight routine is the *Arnold Schwarzenegger Home Workout* in Boostcamp. The original project notes describe five sets of “1+ reps” per exercise in the following order.
+Arnold Schwarzenegger published the nine-exercise routine on March 20, 2020. His version gives a total rep goal for each exercise and lets the trainee divide it into sets. [Stay Fit, Stay at Home](https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home) · [Original photo gallery](https://imgur.com/gallery/yYmEOnO)
+
+The project began with the *Arnold Schwarzenegger Home Workout* as presented in Boostcamp. The original project notes describe five sets of “1+ reps” per exercise in the following order.
 
 1. Push Up
 2. Dips Between Chairs

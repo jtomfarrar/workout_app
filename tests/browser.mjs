@@ -146,6 +146,10 @@ try {
     "https://www.youtube.com/watch?v=kbBDBkkuNac",
     "https://www.youtube.com/watch?v=TsX6LmHBnRw",
   ]);
+  const twistGuide = page.locator("details").filter({ has: page.getByText("Bent-over Twist", { exact: true }) });
+  await twistGuide.locator("summary").click();
+  assert.equal(await twistGuide.getByRole("link", { name: "Watch variation on YouTube" }).getAttribute("href"),
+    "https://www.youtube.com/watch?v=r2RQoVp9fSk");
   await click("Today");
   await click("Choose a program schedule");
   await field("weeks").fill("8");
@@ -163,6 +167,14 @@ try {
       document.querySelector("#connection")?.textContent.includes("offline"),
   );
   await click("Preview bodyweight workout");
+  const photos = page.locator("#arnold-photos");
+  assert.equal(await photos.locator("iframe").getAttribute("src"), null);
+  const galleryUrl = "https://imgur.com/a/yYmEOnO/embed";
+  await page.route(galleryUrl, route => route.fulfill({ contentType: "text/html", body: "<p>Gallery loaded</p>" }));
+  await photos.locator("summary").click();
+  await photos.frameLocator("iframe").getByText("Gallery loaded").waitFor();
+  assert.equal(await photos.getByRole("link").getAttribute("href"), "https://imgur.com/gallery/yYmEOnO");
+  await photos.locator("summary").click();
   await page.getByText(/× 25 reps · 0:45 set timer · 15s rest/).first().waitFor();
   await click("Begin workout");
   await heading("Warm-up");

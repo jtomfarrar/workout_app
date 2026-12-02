@@ -320,3 +320,9 @@ ul {
 a {
   color: var(--accent);
 }
+#arnold-photos iframe {
+  display: block;
+  width: 100%;
+  height: min(34rem, 65vh);
+  border: 0;
+}

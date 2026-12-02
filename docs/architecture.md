@@ -1,6 +1,6 @@
 # Architecture and data formats
 
-Home Strength uses vanilla TypeScript, standard form controls, and a static Vite build. The only network requests at runtime load same-origin application files. Fonts are system-local. Speech, synthesized countdown tones, persistent storage requests and screen wake lock are optional.
+Home Strength uses vanilla TypeScript, standard form controls, and a static Vite build. The app loads its files from the same origin. Opening the optional photo gallery in the Arnold preview loads an Imgur-hosted frame. Fonts are system-local. Speech, synthesized countdown tones, persistent storage requests and screen wake lock are optional.
 
 ## Definitions and prescriptions
 
