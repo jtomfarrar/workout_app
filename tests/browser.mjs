@@ -140,6 +140,12 @@ try {
   const dipGuide = page.locator("details[open]");
   await dipGuide.getByRole("img", { name: "Dips Between Chairs form demonstration" }).evaluate(img => img.decode());
   assert.match(await dipGuide.getByRole("link", { name: "Watch on YouTube" }).getAttribute("href"), /^https:\/\/www\.youtube\.com\/watch\?v=/);
+  const rowGuide = page.locator("details").filter({ has: page.getByText("Row Between Chairs", { exact: true }) });
+  await rowGuide.locator("summary").click();
+  assert.deepEqual(await rowGuide.getByRole("link").evaluateAll(links => links.map(link => link.href)), [
+    "https://www.youtube.com/watch?v=kbBDBkkuNac",
+    "https://www.youtube.com/watch?v=TsX6LmHBnRw",
+  ]);
   await click("Today");
   await click("Choose a program schedule");
   await field("weeks").fill("8");

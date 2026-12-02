@@ -99,8 +99,13 @@ interface ExerciseMedia {
   art?: string;
   caption?: string;
   video?: string;
+  variationVideo?: string;
 }
 const mediaById = new Map<string, ExerciseMedia>(Object.entries(exerciseMedia));
+
+function youtubeLink(id: string, label: string) {
+  return `<a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+}
 
 export function exerciseDemo(id: string, name: string, timerRunning = false) {
   const media = mediaById.get(id);
@@ -111,8 +116,11 @@ export function exerciseDemo(id: string, name: string, timerRunning = false) {
     : "";
   const video = !media.video ? "" : timerRunning
     ? btn("pause", "Pause for video")
-    : `<a href="https://www.youtube.com/watch?v=${esc(media.video)}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>`;
-  return `<div class="exercise-demo">${picture}${video}</div>`;
+    : youtubeLink(media.video, "Watch on YouTube");
+  const variation = media.variationVideo && !timerRunning
+    ? `<div>${youtubeLink(media.variationVideo, "Watch variation on YouTube")}</div>`
+    : "";
+  return `<div class="exercise-demo">${picture}${video}${variation}</div>`;
 }
 export function libraryView(library: Map<string, Exercise>) {
   return (
