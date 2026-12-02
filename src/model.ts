@@ -67,6 +67,7 @@ export interface Programs {
   bodyweight: {
     name: string;
     exercises: string[];
+    repTotals?: Record<string, { beginner: number; advanced: number }>;
     repTargets?: { default: number } & Record<string, number>;
     pace?: number;
     rest: number;
@@ -193,6 +194,11 @@ export function validatePrograms(p: Programs, library: Map<string, Exercise>) {
   if (targets !== undefined && (!targets || !Number.isInteger(targets.default) || targets.default < 1 ||
       Object.values(targets).some(n => !Number.isInteger(n) || n < targets.default)))
     throw Error("Invalid standalone rep targets.");
+  const totals = p.bodyweight.repTotals;
+  if (totals !== undefined && (!totals || typeof totals !== "object" || Array.isArray(totals) ||
+      Object.values(totals).some(t => !t || !Number.isInteger(t.beginner) || t.beginner < 1 ||
+        !Number.isInteger(t.advanced) || t.advanced < t.beginner)))
+    throw Error("Invalid standalone rep totals.");
   const lists = [
     p.foundation.A,
     p.foundation.B,
@@ -252,11 +258,13 @@ export function upgradePrograms(p: Programs, bundled: Programs): Programs {
   return {
     ...p,
     setPace: p.setPace ?? bundled.setPace,
-    bodyweight: home.repTargets ? home : {
+    bodyweight: {
       ...home,
-      repTargets: bundled.bodyweight.repTargets,
-      pace: home.pace === 60 ? bundled.bodyweight.pace : home.pace,
-      rest: home.rest === 30 ? bundled.bodyweight.rest : home.rest,
+      name: home.name === "Arnold home workout" ? bundled.bodyweight.name : home.name,
+      repTotals: home.repTotals ?? bundled.bodyweight.repTotals,
+      repTargets: home.repTargets ?? bundled.bodyweight.repTargets,
+      pace: !home.repTargets && home.pace === 60 ? bundled.bodyweight.pace : home.pace,
+      rest: !home.repTargets && home.rest === 30 ? bundled.bodyweight.rest : home.rest,
     },
   };
 }

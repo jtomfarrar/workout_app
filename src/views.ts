@@ -35,23 +35,28 @@ export function todayView(s: State, p: Programs, lib: Library) {
     next = nextSlot(e),
     settings = s.settings!;
   let html = title("Training log", "Today");
-  if (s.active)
-    html += `<section><h2>Workout in progress</h2><p>${esc(s.active.title)} · ${s.active.records.length} sets recorded</p>${btn("resume", "Resume workout", true)}</section>`;
+  const resume = s.active
+    ? `<h3>Workout in progress</h3><p>${esc(s.active.title)} · ${s.active.records.length} sets recorded</p>${btn("resume", "Resume workout", true)}`
+    : "";
+  html += '<section aria-labelledby="program-heading"><h2 id="program-heading">Program workout</h2>';
+  if (s.active?.enrollment) html += resume;
   if (e && next) {
     const d = draft(next.template, p, lib, settings, s.history);
-    html += `<section><p class="eyebrow">Week ${Math.floor(next.index / e.frequency) + 1} of ${e.weeks} · ${esc(next.date)}</p>
-      <h2>${label(next.template, p)}</h2><p>${clock(estimate(d.steps, p))} estimated · ${d.steps.length} sets</p>
+    html += `<p class="eyebrow">Week ${Math.floor(next.index / e.frequency) + 1} of ${e.weeks} · ${esc(next.date)}</p>
+      <h3>${label(next.template, p)}</h3><p>${clock(estimate(d.steps, p))} estimated · ${d.steps.length} sets</p>
       <p>${d.steps
         .filter((x) => x.set === 1)
         .map((x) => esc(x.name))
         .join(" · ")}</p>
-      ${!s.active ? btn("preview:scheduled", "Start workout", true) : ""}</section>`;
+      ${!s.active ? btn("preview:scheduled", "Start workout", true) : ""}`;
   } else
-    html += `<section><h2>${e ? "Program finished" : "Foundation program"}</h2>${btn("enroll", "Choose a program schedule", !s.active)}</section>`;
+    html += `<p>${e ? "Program finished" : "Foundation program"}</p>${btn("enroll", "Choose a program schedule", !s.active)}`;
   if (e)
     html += `<p>${e.slots.filter((x) => x.session && !s.history.find((h) => h.id === x.session)?.partial).length} workouts completed · ${e.days.map((x) => weekdays[x]).join(" / ")}</p>`;
-  html += `<section><h2>Standalone workout</h2><p>${esc(p.bodyweight.name)} · paced sets</p>${!s.active ? btn("preview:home", "Preview bodyweight workout") : ""}</section>`;
-  html += `<section><h2>${circuit.title}</h2><p>${clock(circuitDuration(1))} · 12 timed exercises · 1–3 rounds</p>${!s.active ? btn("preview:circuit", "Preview 7-Minute Workout") : ""}</section>`;
+  html += `</section><section aria-labelledby="standalone-heading"><h2 id="standalone-heading">Standalone workouts</h2>
+    ${s.active && !s.active.enrollment ? resume : ""}
+    <h3>${s.active ? esc(p.bodyweight.name) : btn("preview:home", p.bodyweight.name)}</h3><p>Paced strength sets</p>
+    <h3>${s.active ? esc(circuit.title) : btn("preview:circuit", circuit.title)}</h3><p>${clock(circuitDuration(1))} · 12 timed exercises · 1–3 rounds</p></section>`;
   if (
     settings.reminders &&
     s.history.length &&
@@ -175,7 +180,7 @@ export function previewView(
   ${missing.length ? `<p class="note">Omitted because no available alternative fits: ${missing.map(esc).join(", ")}.</p>` : ""}
   ${fatigue(s.history) ? '<p class="note">Several recent movements felt unusually hard. Consider reducing sets for this session.</p>' : ""}
   ${btn("start", "Begin workout", true)}
-  ${t === "home" ? `<p>This timed routine adapts Arnold Schwarzenegger’s <a href="https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home" target="_blank" rel="noopener noreferrer">Stay Fit, Stay at Home</a>.</p>
+  ${t === "home" ? `<p>Using ${s.settings!.experience === "Experienced" ? "advanced" : "beginner"} rep totals from Arnold Schwarzenegger’s <a href="https://www.schwarzenegger.com/fitness/post/stay-fit-stay-at-home" target="_blank" rel="noopener noreferrer">Stay Fit, Stay at Home</a>. Short workouts and your push-up or chin-up capacity can reduce the planned total.</p>
   <details id="arnold-photos"><summary>Arnold’s exercise photos (online)</summary>
   <iframe title="Arnold’s exercise photo gallery" data-src="https://imgur.com/a/yYmEOnO/embed?pub=true&amp;context=false&amp;analytics=false" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
   <a href="https://imgur.com/gallery/yYmEOnO" target="_blank" rel="noopener noreferrer">Open the gallery on Imgur</a></details>` : ""}
@@ -184,8 +189,13 @@ export function previewView(
     .map((x) => {
       const e = lib.get(x.exercise)!,
         orig = lib.get(x.original)!;
+      const autoReps = t === "home" && e.id === orig.id && e.type === "reps" && !!p.bodyweight.repTotals?.[e.id];
+      const targets = steps.filter(step => step.slot === x.slot).map(step => step.target);
+      const prescription = autoReps
+        ? `${targets.reduce((sum, reps) => sum + reps, 0)} reps total · ${targets.join(" + ")}`
+        : `${x.sets} × ${x.target} ${x.type}${x.eachSide ? " per side" : ""}`;
       return `<section><h3>${esc(x.name)}</h3>${e.id !== orig.id ? `<p>Replacing ${esc(orig.name)}${orig.pattern !== e.pattern ? " with a different movement pattern" : ""}.</p>` : ""}
-    <p>${x.sets} × ${x.target} ${x.type}${x.eachSide ? " per side" : ""} · ${x.pace ? clock(x.pace) + " set timer · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
+    <p>${prescription} · ${x.pace ? clock(x.pace) + " set timer · " : ""}${x.rest}s rest</p><small>${esc(x.reason)}</small>
     <details><summary>Adjust ${esc(x.name)}</summary><form class="override" data-slot="${x.slot}">
     <label>Exercise<select name="exercise">${alternatives(
       x.original,
@@ -194,7 +204,7 @@ export function previewView(
     )
       .map((a) => opt(a.id, a.name, a.id === e.id))
       .join("")}</select></label>
-    <div class="fields">${input("sets", "Sets", x.sets, "number", 'min="1" max="5" required')}${input("target", "Target " + x.type, x.target, "number", 'min="1" max="999" required')}
+    <div class="fields">${input("sets", "Sets", x.sets, "number", 'min="1" max="5" required')}${input("target", autoReps ? "Override reps per set" : "Target " + x.type, autoReps ? overrides[x.slot]?.target ?? "" : x.target, "number", autoReps ? 'min="1" max="999" placeholder="Automatic"' : 'min="1" max="999" required')}
     ${x.load !== "bodyweight" ? `<label>Weight per dumbbell<select name="weight">${s.settings!.weights.map((w) => opt(String(w), w + " " + x.unit, w === x.weight)).join("")}</select></label>` : ""}</div><button>Apply adjustment</button></form></details></section>`;
     })
     .join("")}`

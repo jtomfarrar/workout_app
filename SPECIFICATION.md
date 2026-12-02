@@ -414,6 +414,8 @@ Avoid excessive exercise variation. Repeating core movements makes strength prog
 
 Do not require training to muscular failure.
 
+Today groups the Foundation session under **Program workout** and the Arnold Schwarzenegger Home Workout and 7-Minute Workout under **Standalone workouts**. The Arnold workout uses the original beginner and advanced whole-exercise totals, spread across the sets that fit the user's time and capacity. Display the planned total and the individual set targets.
+
 The classic 7-Minute Workout is also available from Today with or without enrollment. Follow the 12-exercise Klika and Jordan circuit for one to three rounds. Each movement takes 30 seconds, with 10 seconds between consecutive movements, including round boundaries. Start with a 10-second rest after any warm-up and before the first exercise. One round takes 8:00. Omit the final rest. Offer substitutions, written demonstrations and independently optional warm-up and cooldown. Automatically advance intervals, announce the next movement during rest, sound the final three seconds, and cue the side change 15 seconds into the side plank. Log timed intervals in History and exclude these sessions from strength progression, fatigue calculations and calendar completion.
 
 ### 7.2 Initial 12-week program

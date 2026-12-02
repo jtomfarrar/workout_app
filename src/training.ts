@@ -78,6 +78,7 @@ export function recommend(
   if (last.rows.some((x) => x.pain))
     return {
       ...keep,
+      reviewDiscomfort: true,
       reason:
         "Discomfort flagged. Stop and review this exercise before training it again.",
     };
@@ -177,6 +178,8 @@ export function draft(
     ids = home ? p.bodyweight.exercises : p.foundation[template];
   const groups: Step[][] = [],
     missing: string[] = [];
+  const goals = new Map<number, { total: number; perSet: number }>();
+  const level = s.experience === "Experienced" ? "advanced" : "beginner";
   ids.forEach((original, slot) => {
     const o = overrides[slot] ?? {},
       choices = alternatives(original, lib, s);
@@ -205,6 +208,16 @@ export function draft(
       sets > (home ? p.bodyweight.maxSets : 5)
     )
       throw Error("Choose 1–5 sets.");
+    const total = home && e.type === "reps" && original === e.id
+      ? p.bodyweight.repTotals?.[original]?.[level] : undefined;
+    let reason = rec.reason;
+    if (total && o.target === undefined) {
+      const capacity = e.id === "chin" ? s.pull : e.id === "pushup" ? s.push : null;
+      const pacedReps = targets?.[e.id] ?? Math.floor(pace / e.secondsPerRep);
+      reason = `Arnold’s ${level} goal is ${total} reps across all sets.`;
+      if ("reviewDiscomfort" in rec) reason += " " + rec.reason;
+      goals.set(slot, { total, perSet: Math.max(1, Math.min(pacedReps, capacity ?? Infinity)) });
+    }
     groups.push(
       Array.from({ length: sets }, (_, i) => ({
         slot,
@@ -223,7 +236,7 @@ export function draft(
         rest: home ? p.bodyweight.rest : e.rest,
         work,
         reason:
-          rec.reason +
+          reason +
           (o.target !== undefined || o.weight !== undefined
             ? " User-adjusted prescription."
             : ""),
@@ -246,15 +259,35 @@ export function draft(
     );
   }
   if (home) {
-    // Add one set per movement in turn. Include the entire session in every fit check.
-    for (let round = 2; round <= p.bodyweight.maxSets; round++)
-      for (const g of groups) {
-        if (overrides[g[0].slot]?.sets !== undefined || g.length !== round - 1)
-          continue;
-        g.push({ ...g[0], set: round });
-        if (estimate(groups.flat(), p) > s.minutes * 60) g.pop();
-        else g.forEach((x) => (x.sets = g.length));
-      }
+    // Allocate the next interval where it adds the most reps toward an unfinished goal.
+    // Once goals fit, spread the remaining time across movements as before.
+    function additionalReps(group: Step[]) {
+      const goal = goals.get(group[0].slot);
+      return goal ? Math.max(0, Math.min(goal.perSet, goal.total - group.length * goal.perSet)) : 0;
+    }
+    while (true) {
+      const candidates = groups.filter(g => overrides[g[0].slot]?.sets === undefined &&
+        g.length < Math.min(p.bodyweight.maxSets, goals.get(g[0].slot)?.total ?? Infinity));
+      candidates.sort((a, b) => additionalReps(b) - additionalReps(a) || a.length - b.length);
+      const added = candidates.some(g => {
+        g.push({ ...g[0], set: g.length + 1 });
+        if (estimate(groups.flat(), p) <= s.minutes * 60) {
+          g.forEach(x => x.sets = g.length);
+          return true;
+        }
+        g.pop();
+        return false;
+      });
+      if (!added) break;
+    }
+    for (const group of groups) {
+      const goal = goals.get(group[0].slot);
+      if (!goal) continue;
+      const planned = Math.max(group.length, Math.min(goal.total, group.length * goal.perSet));
+      group.forEach((step, i) => {
+        step.target = Math.floor(planned / group.length) + (i < planned % group.length ? 1 : 0);
+      });
+    }
   } else {
     for (const g of [...groups].reverse()) {
       if (estimate(sequence(), p) <= s.minutes * 60) break;

@@ -151,7 +151,10 @@ try {
   assert.equal(await twistGuide.getByRole("link", { name: "Watch variation on YouTube" }).getAttribute("href"),
     "https://www.youtube.com/watch?v=r2RQoVp9fSk");
   await click("Today");
-  await click("Choose a program schedule");
+  const standalone = page.getByRole("region", { name: "Standalone workouts" });
+  assert.equal(await standalone.getByRole("button").allTextContents().then(names => names.join(" / ")),
+    "Arnold Schwarzenegger Home Workout / 7-Minute Workout");
+  await page.getByRole("region", { name: "Program workout" }).getByRole("button", { name: "Choose a program schedule" }).click();
   await field("weeks").fill("8");
   await field("frequency").fill("2");
   await page.getByLabel("Wed", { exact: true }).uncheck();
@@ -166,7 +169,7 @@ try {
       navigator.serviceWorker.controller &&
       document.querySelector("#connection")?.textContent.includes("offline"),
   );
-  await click("Preview bodyweight workout");
+  await click("Arnold Schwarzenegger Home Workout");
   const photos = page.locator("#arnold-photos");
   assert.equal(await photos.locator("iframe").getAttribute("src"), null);
   const galleryUrl = "https://imgur.com/a/yYmEOnO/embed?pub=true&context=false&analytics=false";
@@ -175,7 +178,12 @@ try {
   await photos.frameLocator("iframe").getByText("Gallery loaded").waitFor();
   assert.equal(await photos.getByRole("link").getAttribute("href"), "https://imgur.com/gallery/yYmEOnO");
   await photos.locator("summary").click();
-  await page.getByText(/× 25 reps · 0:45 set timer · 15s rest/).first().waitFor();
+  const pushPreview = page.locator("section").filter({has: page.getByRole("heading", {name: "Push Up", exact: true})});
+  await pushPreview.getByText(/25 reps total · 9 \+ 8 \+ 8/).waitFor();
+  await pushPreview.locator("summary").click();
+  await pushPreview.getByLabel("Sets", {exact: true}).fill("2");
+  await pushPreview.getByRole("button", {name:"Apply adjustment"}).click();
+  await pushPreview.getByText(/25 reps total · 13 \+ 12/).waitFor();
   await click("Begin workout");
   await heading("Warm-up");
   await click("Finish warm-up");
@@ -192,7 +200,7 @@ try {
   await heading("Push Up");
   await page.clock.fastForward(46000);
   await heading("Rest");
-  assert.equal(await field("actual").inputValue(), "15");
+  assert.equal(await field("actual").inputValue(), "13");
   assert.equal((await readState()).active.records.length, 0);
   const rest = (await readState()).active;
   assert.equal(rest.deadline - rest.since, 15000);
@@ -352,7 +360,8 @@ try {
   );
   assert.equal(state.history[0].records.length, snapshot.steps.length);
   assert.equal(state.history[0].records.at(-1).actual, snapshot.steps.at(-1).target);
-  assert.ok(await page.evaluate(() => window.spoken.includes("Dips, set 1. 10 reps.")));
+  const firstDip = snapshot.steps.find(step => step.exercise === "dip");
+  assert.ok(await page.evaluate(reps => window.spoken.includes(`Dips, set 1. ${reps} reps.`), firstDip.target));
   assert.ok(await page.evaluate(() => window.spoken.some(line => line.startsWith("Push Up, set "))));
   console.log(
     "PASS mobile setup, pacing, substitution, pause, offline reload and full standalone workout",
@@ -468,7 +477,7 @@ try {
   console.log(
     "PASS scheduled workout, next prescription, independent enrollments, CSV, validated restore and duplicate import",
   );
-  await click("Preview bodyweight workout");
+  await click("Arnold Schwarzenegger Home Workout");
   const staleTab = await context.newPage();
   await staleTab.goto(url);
   await staleTab.getByRole("button", { name: "Settings", exact: true }).click();
@@ -531,7 +540,7 @@ try {
   await context.setOffline(true);
   await page.reload();
   await captureAudio(false);
-  await click("Preview 7-Minute Workout");
+  await click("7-Minute Workout");
   await field("rounds").selectOption("3");
   await field("warmup").check();
   await field("cooldown").check();
@@ -613,7 +622,7 @@ try {
   console.log(
     "PASS real IndexedDB migration and recovery from malformed exercise data",
   );
-  await click("Preview 7-Minute Workout");
+  await click("7-Minute Workout");
   await click("Start circuit");
   await heading("Rest");
   await page.getByText("Up next · Jumping jacks", {exact: true}).waitFor();
@@ -625,7 +634,7 @@ try {
   await click("Save settings");
   await click("Choose a program schedule");
   await click("Enroll in Foundation");
-  await click("Preview bodyweight workout");
+  await click("Arnold Schwarzenegger Home Workout");
   await click("Begin workout");
   await heading("Warm-up");
   const lanState = await readState();

@@ -12,7 +12,7 @@
     "C": ["db-squat", "chin", "pushup", "hinge", "suitcase"]
   },
   "bodyweight": {
-    "name": "Arnold home workout",
+    "name": "Arnold Schwarzenegger Home Workout",
     "exercises": [
       "pushup",
       "dip",
@@ -24,6 +24,17 @@
       "calf",
       "chin"
     ],
+    "repTotals": {
+      "pushup": { "beginner": 25, "advanced": 50 },
+      "dip": { "beginner": 20, "advanced": 50 },
+      "body-row": { "beginner": 30, "advanced": 50 },
+      "situp": { "beginner": 30, "advanced": 100 },
+      "leg-raise": { "beginner": 25, "advanced": 50 },
+      "twist": { "beginner": 25, "advanced": 50 },
+      "squat": { "beginner": 25, "advanced": 60 },
+      "calf": { "beginner": 25, "advanced": 50 },
+      "chin": { "beginner": 10, "advanced": 30 }
+    },
     "repTargets": { "default": 10, "pushup": 15, "situp": 25 },
     "rest": 15,
     "maxSets": 5

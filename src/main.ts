@@ -270,7 +270,7 @@ root.addEventListener("submit", (event) => {
             : {
                 exercise,
                 sets,
-                target: Number(f.get("target")),
+                target: f.get("target") ? Number(f.get("target")) : undefined,
                 weight: Number(f.get("weight")),
               },
       };
@@ -305,19 +305,19 @@ root.addEventListener("submit", (event) => {
       const t = a.enrollment
         ? current(state)!.slots[a.index!].template
         : "home";
-      const replacement = draft(
+      const replacements = draft(
         t,
         programs,
         library,
         state.settings!,
         state.history,
         { [old.slot]: { exercise, sets: old.sets } },
-      ).steps.find((x) => x.slot === old.slot)!;
+      ).steps.filter((x) => x.slot === old.slot);
       await save((s) => {
         const a = s.active!;
         for (let i = a.cursor; i < a.steps.length; i++)
           if (a.steps[i].slot === old.slot)
-            a.steps[i] = { ...replacement, set: a.steps[i].set };
+            a.steps[i] = replacements[a.steps[i].set - 1];
         a.phase = "rest";
         beginWork(a);
       });

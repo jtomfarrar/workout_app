@@ -69,10 +69,29 @@ test("time budget includes both sides, transitions, adjustment and rest", () => 
   expect(estimate(home.steps, p)).toBeLessThanOrEqual(1800);
   expect(home.steps.every((s) => s.work === 45 && s.pace === 45 && s.rest === 15)).toBe(true);
 });
-test("standalone rep defaults follow the performed exercise and allow lower overrides", () => {
-  const profile = {...settings, push: 4, gear: [...settings.gear, "supports"]};
+test.each([
+  ["Beginner", [25,20,30,30,25,25,25,25,10]],
+  ["Returning", [25,20,30,30,25,25,25,25,10]],
+  ["Experienced", [50,50,50,100,50,50,60,50,30]],
+] as const)("Arnold distributes %s totals across time-budgeted sets", (experience, totals) => {
+  const profile = {...settings, minutes: 60, experience, pull: 10, gear: [...settings.gear, "supports"]};
   const {steps} = draft("home", p, lib, profile, []);
-  expect(steps.filter(x=>x.set === 1).map(x=>x.target)).toEqual([15,10,10,25,10,10,10,10,10]);
+  for (const [slot, total] of totals.entries()) {
+    const group = steps.filter(step => step.slot === slot);
+    const targets = group.map(step => step.target);
+    expect(targets.reduce((a,b) => a+b, 0)).toBe(total);
+    expect(Math.max(...targets) - Math.min(...targets)).toBeLessThanOrEqual(1);
+    expect(targets.every(Number.isInteger)).toBe(true);
+  }
+});
+test("Arnold adapts to capacity, budget, substitutions and manual per-set edits", () => {
+  const profile = {...settings, push: 4, gear: [...settings.gear, "supports"]};
+  const {steps} = draft("home", p, lib, {...profile, minutes: 10}, []);
+  expect(steps).toHaveLength(9);
+  expect(steps[0].target).toBe(4);
+  expect(steps.at(-1)?.target).toBe(3);
+  const split = draft("home", p, lib, {...profile, push: null}, [], {0:{sets:2}}).steps;
+  expect(split.filter(x => x.slot === 0).map(x => x.target)).toEqual([13,12]);
   const adjusted = draft("home", p, lib, profile, [], {
     0: { exercise: "knee-pushup" }, 3: {target: 7}, 4: {exercise:"plank"}
   }).steps;
@@ -82,8 +101,10 @@ test("standalone rep defaults follow the performed exercise and allow lower over
   expect(draft("C", p, lib, profile, []).steps.find(x=>x.exercise==="pushup")?.target).toBe(4);
 });
 test("old program backups gain new standalone defaults while preserving custom intervals", () => {
-  const legacy = {...p, bodyweight:{...p.bodyweight, repTargets:undefined, pace:60, rest:30}};
+  const legacy = {...p, bodyweight:{...p.bodyweight, repTargets:undefined, repTotals:undefined, pace:60, rest:30}};
   Reflect.deleteProperty(legacy, "setPace");
+  const previous = {...p, bodyweight: {...p.bodyweight, repTotals: undefined, name: "Arnold home workout"}};
+  expect(upgradePrograms(previous, p).bodyweight).toEqual(p.bodyweight);
   expect(upgradePrograms(legacy,p).setPace).toBe(45);
   expect(upgradePrograms(legacy,p).bodyweight).toEqual(p.bodyweight);
   expect(upgradePrograms({...legacy, bodyweight:{...legacy.bodyweight,pace:50,rest:20}},p).bodyweight)
