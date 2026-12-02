@@ -328,7 +328,7 @@ Prioritize exercise quality and useful variations rather than an unnecessarily l
 | Horizontal pushing | Push-up, dumbbell floor press, close-grip push-up |
 | Vertical pushing | Standing dumbbell overhead press |
 | Horizontal pulling | Bent-over dumbbell row, single-arm dumbbell row |
-| Vertical pulling | Pull-up, chin-up, controlled negative pull-up where appropriate |
+| Vertical pulling | Pull-ups with an underhand or overhand grip, controlled negative pull-up where appropriate |
 | Shoulder accessories | Lateral raise, reverse fly |
 | Arm accessories | Dumbbell curl, hammer curl, triceps extension |
 | Core stability | Plank, side plank, dead bug, bird dog |
@@ -445,7 +445,7 @@ These phases are proposed programming conventions, not mandatory physiological r
 - Dumbbell floor press.
 - Dumbbell Romanian deadlift.
 - Plank.
-- Pull-up or suitable pulling alternative.
+- Pull-ups (overhand grip) or a suitable pulling alternative.
 
 **Workout B**
 
@@ -461,7 +461,7 @@ These phases are proposed programming conventions, not mandatory physiological r
 - Push-up or dumbbell floor press.
 - Dumbbell Romanian deadlift.
 - Suitcase hold.
-- Chin-up or suitable pulling alternative.
+- Pull-ups (underhand grip) or a suitable pulling alternative.
 
 Keep bar work together as the first or last exercise in a session. The bundled workouts use the last position. Apply the placement rule when offering substitutions during the workout.
 

@@ -3,6 +3,7 @@ import {
   catalog,
   validatePrograms,
   installedCatalog,
+  updateSessionNames,
   upgradePrograms,
   defaults,
   dateKey,
@@ -622,6 +623,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => scheduleCountdown(null));
 function applyInstalled() {
+  updateSessionNames(state, bundledLibrary);
   library = bundledLibrary;
   programs = bundledPrograms;
   if (state.installed) {

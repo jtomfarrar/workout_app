@@ -196,14 +196,34 @@ export function catalog(raw: Exercise[]) {
     throw Error("An exercise alternative is missing.");
   return map;
 }
+// Older backups and in-progress workouts carry snapshots of these bundled names.
+function updatedExerciseName(id: string, name: string, bundled: Map<string, Exercise>) {
+  if ((id === "chin" && name === "Chin-Up (Bodyweight)") ||
+      (id === "pullup" && name === "Pull-Up")) {
+    return bundled.get(id)?.name ?? name;
+  }
+  return name;
+}
+
+export function updateSessionNames(state: State, bundled: Map<string, Exercise>) {
+  const sessions = state.active ? [...state.history, state.active] : state.history;
+  for (const session of sessions) {
+    for (const step of [...session.steps, ...session.records]) {
+      step.name = updatedExerciseName(step.exercise, step.name, bundled);
+    }
+  }
+}
+
 export function installedCatalog(bundled: Map<string, Exercise>, installed: Exercise[]) {
   const merged = new Map(bundled);
   for (const exercise of installed) {
     const current = bundled.get(exercise.id);
     // Earlier bundled strength movements used a 75-second default.
-    merged.set(exercise.id, current && exercise.rest === 75
-      ? { ...exercise, rest: current.rest }
-      : exercise);
+    merged.set(exercise.id, {
+      ...exercise,
+      name: updatedExerciseName(exercise.id, exercise.name, bundled),
+      rest: current && exercise.rest === 75 ? current.rest : exercise.rest,
+    });
   }
   return catalog([...merged.values()]);
 }

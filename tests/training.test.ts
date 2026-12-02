@@ -7,6 +7,7 @@ import {
   empty,
   upgradePrograms,
   installedCatalog,
+  updateSessionNames,
   type Step,
   type Exercise,
   type Entry,
@@ -308,4 +309,23 @@ test("bar work closes Foundation and Arnold sessions, including substitutions an
     session.cursor = cursor;
     expect(playerAlternatives(session, lib, settings).some(e => e.equipment === "bar")).toBe(allowBar);
   }
+});
+
+test("pull-up names carry through previews, resumed sets, and restored history", () => {
+  const old = { ...lib.get("chin")!, name: "Chin-Up (Bodyweight)" };
+  const overhand = { ...lib.get("pullup")!, name: "Pull-Up" };
+  const installed = installedCatalog(lib, [old, overhand]);
+  const steps = draft("home", p, installed, { ...settings, experience: "Returning" }, []).steps.filter(s => s.exercise === old.id);
+  expect(steps[0].name).toBe("Pull-ups");
+  expect(installed.get("pullup")?.name).toBe("Pull-ups (overhand grip)");
+  const legacy = steps.map(s => ({ ...s, name: old.name }));
+  const state = empty();
+  state.active = start("Arnold", legacy, 0, 0, null, null);
+  state.history = [completed(legacy, null)];
+  state.history[0].records[0].name = "My bar exercise";
+  updateSessionNames(state, lib);
+  expect(state.active.steps[0]).toMatchObject({ name: "Pull-ups", exercise: "chin" });
+  expect(state.history[0].steps[0].name).toBe("Pull-ups");
+  expect(state.history[0].records[0].name).toBe("My bar exercise");
+  expect(state.history[0].records[1].name).toBe("Pull-ups");
 });

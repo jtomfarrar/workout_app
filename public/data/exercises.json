@@ -121,7 +121,7 @@
   },
   {
     "id": "chin",
-    "name": "Chin-Up (Bodyweight)",
+    "name": "Pull-ups",
     "pattern": "vertical pull",
     "equipment": "bar",
     "load": "bodyweight",
@@ -166,7 +166,7 @@
   },
   {
     "id": "pullup",
-    "name": "Pull-Up",
+    "name": "Pull-ups (overhand grip)",
     "pattern": "vertical pull",
     "equipment": "bar",
     "load": "bodyweight",
@@ -176,7 +176,7 @@
     "rest": 30,
     "eachSide": false,
     "difficulty": 3,
-    "instructions": "Check the bar mount. From a controlled hang, pull your elbows toward your ribs and lower smoothly.",
+    "instructions": "Check the bar mount. With palms facing away, start from a controlled hang, pull your elbows toward your ribs and lower smoothly.",
     "alternative": "db-row"
   },
   {

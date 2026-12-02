@@ -361,6 +361,9 @@ try {
   );
   assert.equal(state.history[0].records.length, snapshot.steps.length);
   assert.equal(state.history[0].records.at(-1).actual, snapshot.steps.at(-1).target);
+  const firstPull = snapshot.steps.find(step => step.exercise === "chin");
+  assert.equal(firstPull.name, "Pull-ups");
+  assert.ok(await page.evaluate(reps => window.spoken.includes(`Pull-ups, set 1. ${reps} reps.`), firstPull.target));
   const firstDip = snapshot.steps.find(step => step.exercise === "dip");
   assert.ok(await page.evaluate(reps => window.spoken.includes(`Dips, set 1. ${reps} reps.`), firstDip.target));
   assert.ok(await page.evaluate(() => window.spoken.some(line => line.startsWith("Push Up, set "))));
