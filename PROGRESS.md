@@ -32,6 +32,7 @@ The app runs on [GitHub Pages](https://jtomfarrar.github.io/workout_app/). Check
 
 ## Verification
 
+- The Arnold workout's Dips Between Chairs entry links to Andrew Heming’s [Chair Dips](https://www.youtube.com/watch?v=5cH_ZSx7uu4).
 - The Library, strength player and circuit player share a demonstration catalog for all 41 exercises. It includes 26 offline illustrations and 41 direct YouTube links. Fifteen movements currently use written cues and video only. The row illustration labels its bench-supported variation and the video shows the prescribed thigh support. Credits and original artwork identifiers are bundled with the images.
 - All 24 unit tests, the production build and the mobile Chromium suite passed. Browser checks decoded illustrations in the Library and an offline circuit, opened the video option for a strength set and verified the timer stayed paused for a simulated minute. Every illustration was present in the generated service-worker cache list.
 - The orange theme covers light and dark modes, workout timers, calendar highlights and installation icons. Mobile Chromium checks measured at least 6:1 text contrast for the header, primary button, active navigation, scheduled dates and circuit timer in both modes. All 24 unit tests, the production build and the mobile browser suite passed with the new palette.
