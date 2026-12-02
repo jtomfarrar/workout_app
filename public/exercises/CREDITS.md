@@ -1,6 +1,6 @@
 # Exercise illustrations
 
-These PNG adaptations are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). Images were cropped, resized and recolored for the workout screens.
+The Everkinetic and Open Exercise Art adaptations are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). Images were cropped, resized and recolored for the workout screens.
 
 ## Everkinetic
 
@@ -41,3 +41,8 @@ Original artwork by Alex Mollard. Each image shows one position. [Open Exercise 
 | squat | bodyweight-squat.png |
 | wall-pushup | wall-push-up.png |
 | wall-sit | wall-sit.png |
+
+
+## Fitness Volt
+
+The two-position image in `leg-raise.png` comes from Matthew Magnante’s [bent-knee hip raise guide at Fitness Volt](https://fitnessvolt.com/hip-raise/). The app scales the complete illustration to fit the exercise panel and preserves the Fitness Volt mark. Fitness Volt permits syndication with attribution and a source link. [Syndication policy](https://fitnessvolt.com/syndication/)

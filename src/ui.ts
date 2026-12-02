@@ -98,6 +98,7 @@ export function settingsFrom(f: FormData): Settings {
 interface ExerciseMedia {
   art?: string;
   caption?: string;
+  credit?: { label: string; url: string };
   video?: string;
   variationVideo?: string;
 }
@@ -110,9 +111,13 @@ function youtubeLink(id: string, label: string) {
 export function exerciseDemo(id: string, name: string, timerRunning = false) {
   const media = mediaById.get(id);
   if (!media) return "";
+  const credit = media.credit
+    ? `<a href="${esc(media.credit.url)}" target="_blank" rel="noopener noreferrer">${esc(media.credit.label)}</a>`
+    : "";
+  const caption = [esc(media.caption), credit].filter(Boolean).join(" ");
   const picture = media.art
     ? `<figure class="exercise-art"><img src="./exercises/${esc(id)}.png" alt="${esc(name)} form demonstration" width="640" height="300" loading="lazy">
-       ${media.caption ? `<figcaption>${esc(media.caption)}</figcaption>` : ""}</figure>`
+       ${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`
     : "";
   const video = !media.video ? "" : timerRunning
     ? btn("pause", "Pause for video")
@@ -131,6 +136,6 @@ export function libraryView(library: Map<string, Exercise>) {
           `<details><summary>${esc(e.name)}</summary><p>${esc(e.instructions)}</p>${exerciseDemo(e.id, e.name)}<small>${esc(e.pattern)} · ${gearNames[e.equipment]} · ${esc(e.range.join("–"))} ${e.type}${e.eachSide ? " per side" : ""} · Alternative: ${esc(library.get(e.alternative)?.name)}</small></details>`,
       )
       .join("") +
-    '<p><small>Illustrations adapted from <a href="https://github.com/everkinetic/data">Everkinetic by Greg Priday</a> and <a href="https://github.com/AlexMollard/Open-Exercise-Art">Open Exercise Art by Alex Mollard</a>. Cropped, recolored and arranged under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</small></p>'
+    '<p><small>Line drawings adapted from <a href="https://github.com/everkinetic/data">Everkinetic by Greg Priday</a> and <a href="https://github.com/AlexMollard/Open-Exercise-Art">Open Exercise Art by Alex Mollard</a>. Cropped, recolored and arranged under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</small></p>'
   );
 }

@@ -18,6 +18,6 @@ JSON backups carry a format identifier, version, training definitions and journa
 
 ## Development dependencies
 
-Vite and Vitest use the MIT license. TypeScript, Playwright and Playwright Core use Apache-2.0. Exact direct and transitive versions and package license identifiers are recorded in the npm lockfile. npm packages retain their upstream notices. Bundled exercise illustrations are licensed under CC BY-SA 4.0. The source credits identify each collection and the changes made. [Artwork credits](../public/exercises/CREDITS.md)
+Vite and Vitest use the MIT license. TypeScript, Playwright and Playwright Core use Apache-2.0. Exact direct and transitive versions and package license identifiers are recorded in the npm lockfile. npm packages retain their upstream notices. Everkinetic and Open Exercise Art drawings are licensed under CC BY-SA 4.0. The Fitness Volt illustration uses its publisher’s syndication terms. The source credits identify each collection and the changes made. [Artwork credits](../public/exercises/CREDITS.md)
 
 The exercise library and both players look up demonstrations by the selected exercise ID in `src/data/exercise-media.json`. This lets older saved workouts and substitutions use the same assets. The service worker caches the illustrations under the app’s deployment path. YouTube links open on request in a new tab.

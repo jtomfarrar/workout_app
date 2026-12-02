@@ -3,7 +3,7 @@
   "dip": {"art": "everkinetic", "video": "5cH_ZSx7uu4"},
   "body-row": {"art": "everkinetic", "video": "kbBDBkkuNac", "variationVideo": "TsX6LmHBnRw"},
   "situp": {"video": "onaQ0v_J5uU"},
-  "leg-raise": {"video": "r0_oE29LBd8"},
+  "leg-raise": {"art": "fitness-volt", "credit": {"label": "Fitness Volt · Matthew Magnante’s bent-knee hip raise guide", "url": "https://fitnessvolt.com/hip-raise/"}, "video": "r0_oE29LBd8"},
   "twist": {"video": "NF9OwEYu1JE"},
   "squat": {"art": "open-exercise-art", "video": "C_VtOYc6j5c"},
   "calf": {"art": "open-exercise-art", "video": "0p69-00GdAs"},
