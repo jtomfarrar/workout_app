@@ -11,6 +11,7 @@ Thumbs.db
 playwright-report/
 test-results/
 backups/
+/local-references/
 home-strength-*.json
 home-strength-sets.csv
 home-strength-sets (*).csv

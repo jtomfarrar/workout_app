@@ -48,6 +48,8 @@ The app runs on [GitHub Pages](https://jtomfarrar.github.io/workout_app/). Check
 
 ## Decisions and limitations
 
+Use `local-references/` in the repository root for design screenshots, images and feature notes. Git ignores the directory and its contents.
+
 The configuration and acceptance criteria in the specification now use selectable enrollment dimensions. Twelve weeks at three days is a default. The workout library and prescriptions are local editable JSON. No runtime package, hosted media, account or external database is necessary. The frontend uses a single-column mobile training log with persistent navigation and large controls. The local journal uses atomic snapshot writes with stale-tab detection for one user's expected data volume.
 
 During Arnold rest the user can edit the prefilled count or confirm early. Foundation and Arnold timed holds and Foundation rep counts require manual confirmation. Backup restoration is a full replacement after validation and confirmation. Changes to preferred training days in Settings are defaults for future enrollments. Use Plan to adjust an existing schedule. Training thresholds, estimates and persistence tradeoffs are documented in the architecture and training notes.
