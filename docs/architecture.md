@@ -8,6 +8,8 @@ The exercise catalog and the Foundation and Arnold program definitions live in `
 
 Enrollment snapshots contain their own start, weeks, frequency, preferred days and ordered slots. Local calendar dates use YYYY-MM-DD, advanced by calendar days at local noon. Execution timestamps use epoch milliseconds. Session steps snapshot names, units, targets, advice and variants to preserve the original prescription. Performance records use actual counts and per-dumbbell resistance. Holds are recorded in seconds per side. CSV distinguishes elapsed set time from confirmed reps or hold time.
 
+The exercise IDs `pullup` and `chin` identify the overhand and underhand grips, respectively. When loading saved sessions or restored exercise definitions, the app uses the ID to update older built-in labels. This keeps each grip’s history and progression separate, even for backups that used “Pull-ups” for the underhand movement.
+
 For each new Foundation preview, the planner reads scheduled workout records by exercise across enrollments. It chooses a rep or hold target, dumbbell weight and set count, then estimates the resulting sequence. Preferred minutes are display context. Legacy installed strength definitions with the former 75-second default adopt the bundled 30-second rest for future drafts. An active session resumes from its saved steps.
 
 ## Persistence and recovery
