@@ -137,6 +137,9 @@ try {
   await heading("Today");
   await click("Library");
   await page.getByText("Dips Between Chairs", { exact: true }).click();
+  const dipGuide = page.locator("details[open]");
+  await dipGuide.getByRole("img", { name: "Dips Between Chairs form demonstration" }).evaluate(img => img.decode());
+  assert.match(await dipGuide.getByRole("link", { name: "Watch on YouTube" }).getAttribute("href"), /^https:\/\/www\.youtube\.com\/watch\?v=/);
   await click("Today");
   await click("Choose a program schedule");
   await field("weeks").fill("8");
@@ -159,6 +162,13 @@ try {
   await heading("Warm-up");
   await click("Finish warm-up");
   await heading("Push Up");
+  await click("Pause for video");
+  await page.getByRole("link", {name: "Watch on YouTube"}).waitFor();
+  const videoPause = await page.locator("#count").innerText();
+  await page.clock.fastForward(60000);
+  assert.equal(await page.locator("#count").innerText(), videoPause);
+  await click("Resume");
+  await page.getByRole("button", { name: "Pause for video" }).waitFor();
   await page.reload();
   await click("Resume workout");
   await heading("Push Up");
@@ -526,6 +536,7 @@ try {
   assert.ok(await page.evaluate(() => window.spoken.includes("Rest. Up next, Wall sit.")));
   await runCountdown();
   await heading("Wall sit");
+  await page.getByRole("img", { name: "Wall sit form demonstration" }).evaluate(img => img.decode());
   const circuitSteps = (await readState()).active.steps;
   async function reachDeadline() {
     const {deadline} = (await readState()).active;

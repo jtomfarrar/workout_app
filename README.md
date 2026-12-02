@@ -51,6 +51,8 @@ The browser suite starts a temporary loopback server for the production build an
 
 New profiles start with **Countdown sounds** and **Spoken instructions** enabled. On your phone, open **Settings → Workout audio** and tap **Test beep** and **Test voice**. Select the sounds you want and tap **Save settings**. Existing profiles keep their saved choices. You can change the audio options during a workout.
 
+Open **Library** and tap an exercise to see its form cues, illustration where available, and YouTube demonstration. During a set, **Pause for video** freezes the workout timer. Tap **Watch on YouTube**, then return to the workout and tap **Resume**. Illustrations work offline once the app displays **Ready offline**. Videos need an internet connection.
+
 If Safari on iPhone is silent, try the samples with Silent Mode off and media volume up. Check whether audio is going to Bluetooth headphones. After a call or screen lock, return to the player and tap Resume if paused. In every workout, three short beeps count down the final three seconds, followed by a longer beep at zero.
 
 1. Save a training profile, including preferred days, units, available weights **per dumbbell**, and any exclusions. A blank capacity answer is fine. For pull-ups the app defaults to an alternative until you confirm a controlled rep.

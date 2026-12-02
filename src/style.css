@@ -301,3 +301,22 @@ ul {
     transition: none !important;
   }
 }
+.exercise-demo {
+  margin: 0.7rem 0;
+}
+.exercise-art {
+  margin: 0 0 0.35rem;
+}
+.exercise-art img {
+  display: block;
+  width: min(100%, 24rem);
+  height: auto;
+  border-radius: 0.4rem;
+}
+.exercise-art figcaption {
+  max-width: 32rem;
+  font-size: 0.85rem;
+}
+a {
+  color: var(--accent);
+}

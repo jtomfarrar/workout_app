@@ -18,7 +18,7 @@ import {
   type Library,
   type Override,
 } from "./training";
-import { btn, check, clock, dayChecks, esc, input, opt } from "./ui";
+import { btn, check, clock, exerciseDemo, dayChecks, esc, input, opt } from "./ui";
 import { elapsed, remaining } from "./engine";
 import { circuit, circuitDuration } from "./circuit";
 
@@ -228,6 +228,7 @@ export function player(
     title(s.title, heading) +
     `<progress max="${s.steps.length}" value="${s.cursor}"></progress>
     <p>${s.cursor} of ${s.steps.length} sets recorded · <span id="elapsed">${clock(elapsed(s))}</span> elapsed · about ${Math.ceil(expected / 60)} min left</p>
+    ${work ? exerciseDemo(step.exercise, step.name, !paused) : ""}
     ${work ? `<p class="target">${step.target} ${step.type}${step.eachSide ? " per side" : ""} · ${step.load === "bodyweight" ? "Bodyweight" : step.weight + " " + step.unit + (step.load === "pair" ? " each" : " · one dumbbell")}</p><p>Set ${step.set} of ${step.sets} · Rest ${step.rest}s</p><p>${esc(lib.get(step.exercise)?.instructions)}</p>` : ""}
     ${s.phase === "warmup" ? "<p>Move easily through arm circles, hip hinges and bodyweight squats.</p>" : ""}
     ${s.phase === "cooldown" ? "<p>Ease out of the session with comfortable movement and breathing.</p>" : ""}

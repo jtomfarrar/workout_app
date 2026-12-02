@@ -1,5 +1,7 @@
 import { weekdays, type Exercise, type Settings } from "./model";
 
+import exerciseMedia from "./data/exercise-media.json";
+
 export const esc = (v: unknown) =>
   String(v ?? "").replace(
     /[&<>"']/g,
@@ -93,14 +95,34 @@ export function settingsFrom(f: FormData): Settings {
     reminders: f.has("reminders"),
   };
 }
+interface ExerciseMedia {
+  art?: string;
+  caption?: string;
+  video?: string;
+}
+const mediaById = new Map<string, ExerciseMedia>(Object.entries(exerciseMedia));
+
+export function exerciseDemo(id: string, name: string, timerRunning = false) {
+  const media = mediaById.get(id);
+  if (!media) return "";
+  const picture = media.art
+    ? `<figure class="exercise-art"><img src="./exercises/${esc(id)}.png" alt="${esc(name)} form demonstration" width="640" height="300" loading="lazy">
+       ${media.caption ? `<figcaption>${esc(media.caption)}</figcaption>` : ""}</figure>`
+    : "";
+  const video = !media.video ? "" : timerRunning
+    ? btn("pause", "Pause for video")
+    : `<a href="https://www.youtube.com/watch?v=${esc(media.video)}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>`;
+  return `<div class="exercise-demo">${picture}${video}</div>`;
+}
 export function libraryView(library: Map<string, Exercise>) {
   return (
     '<p class="eyebrow">Movement reference</p><h1>Exercise library</h1>' +
     [...library.values()]
       .map(
         (e) =>
-          `<details><summary>${esc(e.name)}</summary><p>${esc(e.instructions)}</p><small>${esc(e.pattern)} · ${gearNames[e.equipment]} · ${esc(e.range.join("–"))} ${e.type}${e.eachSide ? " per side" : ""} · Alternative: ${esc(library.get(e.alternative)?.name)}</small></details>`,
+          `<details><summary>${esc(e.name)}</summary><p>${esc(e.instructions)}</p>${exerciseDemo(e.id, e.name)}<small>${esc(e.pattern)} · ${gearNames[e.equipment]} · ${esc(e.range.join("–"))} ${e.type}${e.eachSide ? " per side" : ""} · Alternative: ${esc(library.get(e.alternative)?.name)}</small></details>`,
       )
-      .join("")
+      .join("") +
+    '<p><small>Illustrations adapted from <a href="https://github.com/everkinetic/data">Everkinetic by Greg Priday</a> and <a href="https://github.com/AlexMollard/Open-Exercise-Art">Open Exercise Art by Alex Mollard</a>. Cropped, recolored and arranged under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</small></p>'
   );
 }

@@ -2,7 +2,7 @@ import { circuit, circuitDuration, stationOptions } from "./circuit";
 import { elapsed, remaining } from "./engine";
 import type { Programs, Session, Settings } from "./model";
 import type { Library } from "./training";
-import { btn, check, clock, esc, opt } from "./ui";
+import { btn, check, clock, exerciseDemo, esc, opt } from "./ui";
 
 export function circuitPreview(lib: Library, settings: Settings, p: Programs) {
   const choices = circuit.stations.map((_, slot) =>
@@ -62,6 +62,7 @@ export function circuitPlayer(s: Session, lib: Library) {
             : "Second side"
           : "Time remaining"
     }</p>
+    ${work ? exerciseDemo(step.exercise, step.name, s.paused === null) : ""}
     ${work ? `<p>${esc(lib.get(step.exercise)?.instructions)}</p>` : ""}
     ${s.phase === "warmup" ? "<p>Move easily through arm circles, hip hinges and bodyweight squats.</p>" : ""}
     ${s.phase === "cooldown" ? "<p>Slow to an easy walk and let your breathing settle.</p>" : ""}
