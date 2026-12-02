@@ -32,6 +32,7 @@ The app runs on [GitHub Pages](https://jtomfarrar.github.io/workout_app/). Check
 
 ## Verification
 
+- The Arnold album uses Imgur’s public embed viewer. The earlier viewer returned HTML but displayed a blank frame. A mobile Chromium check of the production build opened the live gallery, advanced through all nine photos and verified each decoded at a visible width. All 27 bundled library illustrations also decoded, and the unit and browser suites passed.
 - The Arnold preview credits Schwarzenegger’s March 2020 article and loads his Imgur photo gallery when opened. Bent-over Twist offers the LIVESTRONG demonstration as a second video.
 
 - Bent Leg Raise shows the two-position illustration from [Fitness Volt](https://fitnessvolt.com/hip-raise/) offline and links to the user-selected [Bent Knee Hip Raise demonstration](https://www.youtube.com/watch?v=r0_oE29LBd8) in the shared exercise catalog.

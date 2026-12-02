@@ -169,7 +169,7 @@ try {
   await click("Preview bodyweight workout");
   const photos = page.locator("#arnold-photos");
   assert.equal(await photos.locator("iframe").getAttribute("src"), null);
-  const galleryUrl = "https://imgur.com/a/yYmEOnO/embed";
+  const galleryUrl = "https://imgur.com/a/yYmEOnO/embed?pub=true&context=false&analytics=false";
   await page.route(galleryUrl, route => route.fulfill({ contentType: "text/html", body: "<p>Gallery loaded</p>" }));
   await photos.locator("summary").click();
   await photos.frameLocator("iframe").getByText("Gallery loaded").waitFor();
