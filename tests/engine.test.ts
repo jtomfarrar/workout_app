@@ -10,6 +10,7 @@ import {
   adjustRest,
   previous,
   elapsed,
+  addSet,
 } from "../src/engine";
 import { empty, type Step } from "../src/model";
 const step: Step = {
@@ -97,4 +98,28 @@ test("rest starts at rep expiry, confirmation keeps its deadline, reload and pau
   finish(state, "", 151000);
   expect(state.history).toHaveLength(1);
   expect(state.history[0].records).toHaveLength(2);
+});
+
+test("an extra set follows the current exercise and renumbers its sets", () => {
+  const other = { ...step, slot: 1, exercise: "squat", name: "Squat" };
+  const steps = [step, { ...step, set: 2 }, { ...other, sets: 1 }];
+  const s = start("Home", steps, 0, 60, null, null, 0);
+  beginWork(s, 0);
+  addSet(s);
+  expect(s.steps.map((x) => [x.slot, x.set, x.sets])).toEqual([
+    [0, 1, 3], [0, 2, 3], [0, 3, 3], [1, 1, 1],
+  ]);
+  // During rest after the last push-up set, the extra set becomes the next set.
+  for (let i = 0; i < 3; i++) {
+    beginRepRest(s, 1000);
+    record(s, s.cursor, values, 2000);
+    if (s.phase === "rest" && s.cursor < 3) beginWork(s, 50000);
+  }
+  expect(s.cursor).toBe(3);
+  addSet(s);
+  expect(s.steps[3]).toMatchObject({ slot: 0, set: 4, sets: 4 });
+  expect(s.steps[4]).toMatchObject({ slot: 1, set: 1 });
+  togglePause(s, 3000);
+  addSet(s);
+  expect(s.steps).toHaveLength(5);
 });

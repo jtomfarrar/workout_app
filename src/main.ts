@@ -30,6 +30,7 @@ import { draft, playerAlternatives, type Override } from "./training";
 import {
   start,
   record,
+  addSet,
   beginWork,
   beginRepRest,
   togglePause,
@@ -279,15 +280,22 @@ root.addEventListener("submit", (event) => {
     } else if (form.id === "record") {
       const pain = f.has("pain");
       const automatic = form.dataset.attemptedDeadline === String(state.active?.deadline);
-      await save((s) =>
-        record(s.active!, Number(form.dataset.cursor), {
-          actual: Number(f.get("actual")),
+      const endRest = (event as SubmitEvent).submitter?.getAttribute("name") === "end";
+      const typed = Number(f.get("actual"));
+      // Standalone workouts treat the rep entry as optional and fall back to the target.
+      const optional = state.active?.enrollment === null &&
+        (String(f.get("actual") ?? "").trim() === "" || !Number.isInteger(typed) || typed < 0);
+      await save((s) => {
+        const a = s.active!;
+        record(a, Number(form.dataset.cursor), {
+          actual: optional ? a.steps[Number(form.dataset.cursor)].target : typed,
           weight: Number(f.get("weight")),
           rir: f.get("rir") ? Number(f.get("rir")) : null,
           pain,
           skipped: false,
-        }),
-      );
+        });
+        if (endRest) beginWork(a);
+      });
       if (pain)
         notice.textContent =
           "Stop this exercise. Substitute or end the session and review the discomfort before continuing.";
@@ -419,7 +427,7 @@ document.addEventListener("click", (event) => {
         schedulePlayerTick();
       }
     } else if (
-      ["work", "rep-rest", "pause", "more", "less", "previous", "skip"].includes(action) &&
+      ["work", "rep-rest", "pause", "more", "less", "previous", "skip", "extra"].includes(action) &&
       state.active
     ) {
       if (
@@ -436,6 +444,7 @@ document.addEventListener("click", (event) => {
         if (action === "more" || action === "less")
           adjustRest(a, action === "more" ? 15 : -15);
         if (action === "previous") previous(a);
+        if (action === "extra") addSet(a);
         if (action === "skip")
           record(a, a.cursor, {
             actual: null,
@@ -574,13 +583,8 @@ function tick() {
     const form = root.querySelector<HTMLFormElement>("#record");
     if (!form || form.dataset.attemptedDeadline === String(a.deadline)) return;
     form.dataset.attemptedDeadline = String(a.deadline);
-    if (form.checkValidity()) {
-      // Use the same validation, form values and atomic save as a manual confirmation.
-      form.requestSubmit();
-    } else {
-      const label = root.querySelector("#timer-label");
-      if (label) label.textContent = "Rest finished. Enter a valid rep count and tap Confirm reps.";
-    }
+    // Use the same form values and atomic save as End rest; blank entries save the target.
+    form.requestSubmit();
     return;
   }
   if (seconds === 0 && a.phase === "work" && a.steps[a.cursor].type === "reps") {

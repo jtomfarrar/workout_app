@@ -240,6 +240,8 @@ export function player(
       Math.max(0, ((s.paused ?? Date.now()) - s.since) / 1000),
     );
   if (s.phase === "cooldown") expected = remaining(s);
+  if (s.enrollment === null)
+    return arnoldPlayer(s, lib, settings, { step, work, paused, rest, heading, confirming, next, expected });
   return (
     title(s.title, heading) +
     `<progress max="${s.steps.length}" value="${s.cursor}"></progress>
@@ -278,5 +280,87 @@ export function player(
         : ""
     }
     ${btn("end", "End workout early")}`
+  );
+}
+
+// The standalone (Arnold) player keeps the timer and controls at the top, and
+// the main controls in the same place whether the workout is running or paused.
+// Logging reps is optional: whatever is displayed when rest ends is saved, and a
+// blank or invalid entry falls back to the target.
+function arnoldPlayer(
+  s: Session,
+  lib: Library,
+  settings: Settings,
+  v: {
+    step: Session["steps"][number];
+    work: boolean;
+    paused: boolean;
+    rest: boolean;
+    heading: string;
+    confirming: boolean;
+    next?: Session["steps"][number];
+    expected: number;
+  },
+) {
+  const { step, work, paused, rest, heading, confirming, next, expected } = v;
+  const off = paused ? " disabled" : "";
+  const primary = (html: string) => html.replace("<button", `<button${off}`);
+  const form = (submit: string) =>
+    primary(`<button class="primary" form="record" name="${submit === "End rest" ? "end" : "complete"}">${submit}</button>`);
+  const action =
+    work && step.type === "reps"
+      ? primary(btn("rep-rest", "Finish set early", true))
+      : work
+        ? form("Complete set")
+        : confirming
+          ? form("End rest")
+          : rest
+            ? primary(btn("work", "End rest", true))
+            : s.phase === "warmup"
+              ? primary(btn("work", "Finish warm-up", true))
+              : "";
+  const timer =
+    s.deadline !== null
+      ? `<div class="timer" id="count">${clock(remaining(s))}</div><p id="timer-label">${paused ? "Paused" : work && step.type === "reps" ? "Until rest" : "Time remaining"}</p>`
+      : "";
+  const controls =
+    s.phase === "cooldown"
+      ? ""
+      : `<div class="controls">${btn("pause", paused ? "Resume" : "Pause", true)}${action}</div>`;
+  const extraFor = work || confirming ? step : rest ? s.steps[s.cursor - 1] : undefined;
+  const logged = confirming || (work && step.type === "seconds");
+  const recordForm = logged
+    ? `<form id="record" data-cursor="${s.cursor}" novalidate>${confirming ? `<h2>${esc(step.name)} · Set ${step.set}</h2>` : ""}<div class="fields">${input("actual", step.type === "reps" ? "Reps done (optional)" : "Seconds held per side", step.target, "number", 'min="0" max="9999" inputmode="numeric"')}
+    ${step.load !== "bodyweight" ? `<label>Actual weight per dumbbell<select name="weight">${settings.weights.map((w) => opt(String(w), w + " " + step.unit, w === step.weight)).join("")}</select></label>` : ""}
+    </div><details><summary>Set feedback (optional)</summary>
+    <label>Reps in reserve<select name="rir"><option value="">Unrated</option>${[0, 1, 2, 3, 4, 5].map((x) => opt(String(x), String(x), false)).join("")}</select></label>
+    <div class="checks">${check("pain", "yes", "Pain or unusual discomfort", false)}</div></details>
+    ${confirming ? "<small>The target is saved unless you change it.</small>" : ""}</form>`
+    : "";
+  return (
+    title(s.title, heading) +
+    (work
+      ? `<p class="target">${step.target} ${step.type}${step.eachSide ? " per side" : ""} · ${step.load === "bodyweight" ? "Bodyweight" : step.weight + " " + step.unit + (step.load === "pair" ? " each" : " · one dumbbell")}</p><p>Set ${step.set} of ${step.sets} · Rest ${step.rest}s</p>`
+      : "") +
+    timer +
+    controls +
+    (work ? exerciseDemo(step.exercise, step.name, !paused) + `<p>${esc(lib.get(step.exercise)?.instructions)}</p>` : "") +
+    (s.phase === "warmup" ? "<p>Move easily through arm circles, hip hinges and bodyweight squats.</p>" : "") +
+    (s.phase === "cooldown"
+      ? `<p>Ease out of the session with comfortable movement and breathing.</p><form id="finish"><label>Workout notes<textarea name="notes"></textarea></label><button class="primary"${off}>Finish workout</button></form>`
+      : "") +
+    recordForm +
+    `<div class="actions">${extraFor ? primary(btn("extra", "Extra set · " + extraFor.name)) : ""}${s.records.length ? primary(btn("previous", "Previous set")) : ""}</div>` +
+    (next ? `<p>Up next · ${esc(next.name)} · Set ${next.set}</p>` : "") +
+    `<progress max="${s.steps.length}" value="${s.cursor}"></progress>
+    <p>${s.cursor} of ${s.steps.length} sets recorded · <span id="elapsed">${clock(elapsed(s))}</span> elapsed · about ${Math.ceil(expected / 60)} min left</p>` +
+    (work && !paused
+      ? `<details><summary>Substitute exercise</summary><form id="sub"><label>Alternative<select name="exercise">
+    ${playerAlternatives(s, lib, settings)
+      .filter((x) => x.id !== step.exercise)
+      .map((e) => opt(e.id, e.name, false))
+      .join("")}</select></label><button>Substitute remaining sets</button></form></details>`
+      : "") +
+    btn("end", "End workout early")
   );
 }

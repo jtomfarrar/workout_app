@@ -95,6 +95,25 @@ export function adjustRest(s: Session, seconds: number, now = Date.now()) {
   if (s.phase === "rest" && s.deadline !== null)
     s.deadline = Math.max(s.paused ?? now, s.deadline + seconds * 1000);
 }
+// Adds one more set of the exercise in progress, or of the one just finished
+// during rest, directly after that exercise's last set.
+export function addSet(s: Session) {
+  if (s.paused !== null) return;
+  const pending = s.phase === "rest" && s.pendingRepSeconds !== undefined;
+  const ref =
+    s.phase === "work" || pending
+      ? s.steps[s.cursor]
+      : s.phase === "rest" && s.cursor > 0
+        ? s.steps[s.cursor - 1]
+        : undefined;
+  if (!ref) return;
+  let last = s.steps.length - 1;
+  while (s.steps[last].slot !== ref.slot) last--;
+  if (last + 1 < s.cursor) return;
+  s.steps.splice(last + 1, 0, { ...s.steps[last], set: s.steps[last].set + 1 });
+  const sets = s.steps.filter((x) => x.slot === ref.slot).length;
+  for (const x of s.steps) if (x.slot === ref.slot) x.sets = sets;
+}
 export function record(
   s: Session,
   index: number,

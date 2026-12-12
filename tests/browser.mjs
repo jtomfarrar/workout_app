@@ -189,6 +189,15 @@ try {
   await heading("Warm-up");
   await click("Finish warm-up");
   await heading("Push Up");
+  // Arnold controls: no skip button, and the same controls while paused.
+  assert.equal(await page.getByRole("button", {name: "Skip set"}).count(), 0);
+  const controls = () => page.locator(".controls button").allTextContents();
+  assert.deepEqual(await controls(), ["Pause", "Finish set early"]);
+  await click("Pause");
+  await page.getByRole("button", {name: "Resume", exact: true}).waitFor();
+  assert.deepEqual(await controls(), ["Resume", "Finish set early"]);
+  assert.ok(await page.getByRole("button", {name: "Finish set early"}).isDisabled());
+  await click("Resume");
   await click("Pause for video");
   await page.getByRole("link", {name: "Watch on YouTube"}).waitFor();
   const videoPause = await page.locator("#count").innerText();
@@ -210,8 +219,9 @@ try {
   await page.clock.fastForward(45000);
   assert.equal(await page.locator("#count").innerText(), frozen);
   await click("Resume");
-  await click("+15s rest");
-  await click("−15s rest");
+  await page.getByRole("button", {name: "Pause", exact: true}).waitFor();
+  assert.equal(await page.getByRole("button", {name: "+15s rest"}).count(), 0);
+  assert.deepEqual(await controls(), ["Pause", "End rest"]);
   await context.setOffline(true);
   await page.reload();
   // Capture requests to the device audio APIs for the offline portion.
@@ -293,8 +303,9 @@ try {
   const queuedCountdown = end => window.tones.filter(t => !t.cancelled &&
     Math.abs(t.audibleAt - end) < 1 && t.duration === 550).length;
   assert.equal(await page.evaluate(queuedCountdown, restDeadline), 1);
-  await click("+15s rest");
-  await page.waitForFunction(() => document.querySelector("#count")?.textContent.startsWith("0:2"));
+  await click("Pause");
+  await page.clock.fastForward(2000);
+  await click("Resume");
   assert.equal(await page.evaluate(queuedCountdown, restDeadline), 0);
   assert.equal(await field("actual").inputValue(), "7");
   async function runCountdown() {
@@ -339,13 +350,12 @@ try {
       await heading("Rest");
       await page.clock.fastForward(16000);
     } else if (n === snapshot.cursor) {
+      // A cleared rep entry is optional and saves the target when rest ends.
       await field("actual").fill("");
       await page.clock.fastForward(16000);
-      await page.getByText("Rest finished. Enter a valid rep count and tap Confirm reps.").waitFor();
-      await field("actual").fill("0");
-      await click("Confirm reps");
+      await heading(snapshot.steps[n + 1].name);
+      assert.equal((await readState()).active.records[n].actual, snapshot.steps[n].target);
     } else {
-      await click("Confirm reps");
       await click("End rest");
     }
   }
@@ -532,7 +542,12 @@ try {
   await click("End workout early");
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({state: "hidden"});
-  await click("Confirm reps");
+  await click("Extra set · Push Up");
+  for (let i = 0; i < 50 && (await readState()).active.steps.filter(x => x.slot === 0).length !== 3; i++)
+    await page.waitForTimeout(100);
+  assert.equal((await readState()).active.steps.filter(x => x.slot === 0).length, 3);
+  assert.equal(await field("actual").inputValue(), "8");
+  await click("End rest");
   await click("End workout early");
   await click("OK");
   await heading("Workout summary");
