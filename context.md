@@ -1,5 +1,7 @@
 # Workout preferences
 
+The current training focus is the **Terminator Home Workout** (the Arnold routine), with hands-free logging and automatic progression for each exercise.
+
 ## Scheduled Foundation workouts
 
 Choose program weeks and sessions per week at enrollment. Workouts should get harder as completed sets show the user is ready. A rep target gives each set a goal and the timer keeps the user moving. Use a 45-second rep timer and 30 seconds of rest. Keep bar work together at the beginning or end of the session. The app places it last. Treat 30 minutes as a planning preference and show the estimate for the actual workout.
@@ -22,7 +24,15 @@ The project began with the *Arnold Schwarzenegger Home Workout* as presented in 
 
 The Arnold workout finishes with regular **Pull-ups**, performed with palms facing away.
 
-The app uses fixed set targets for the user's adaptation. Returning uses two sets per exercise, and Advanced (the Experienced setting) adds a third set at the same reps. Beginner uses two sets of five fewer reps, except for one set of five overhand pull-ups. The preview allows manual adjustments and shows the estimated duration. Work and rest default to 45 and 15 seconds.
+The app offers fixed experience presets. Returning uses two sets per exercise, and Advanced (the Experienced setting) adds a third set at the same reps. Beginner uses two sets of five fewer reps, except for one set of five overhand pull-ups. The preview allows manual adjustments and shows the estimated duration.
+
+### Terminator progression preferences
+
+- Enable **Automatic progression** in **Settings → Terminator Home Workout**. Use the most recent comparable Terminator workout to establish each exercise’s starting targets, falling back to saved settings or the experience preset. Start counting successes with the next workout.
+- Keep rep sets at **45 seconds** and rests at **15 seconds**. When rest ends, accept the displayed rep count unless the user edits it.
+- After two consecutive workouts meeting every prescribed set for an exercise, add one rep to each set below its ceiling. A shortfall, skipped set, pain flag, or reserve rating of 0–1 restarts that exercise’s count. Feedback is optional.
+- Allow a personal rep cap for each exercise. The ceiling is 125% of starting reps, rounded up, or the personal cap if lower. Cap **sit-ups at 25 per set** because that is about how many the user can do in 45 seconds.
+- After hitting the ceiling on every set twice, add a set and increase total reps by **20%**, rounded to the nearest whole rep with at least one rep added. Spread the reps evenly, with any remainder in the earlier sets. For sit-ups, **25 + 25 becomes 20 + 20 + 20**. Stop adding sets at five.
 
 ## Classic 7-Minute Workout
 
