@@ -1,6 +1,7 @@
 export const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export type Unit = "lb" | "kg";
 export interface Settings {
+  homeTargets?: Record<string, { sets?: number; reps?: number }>;
   days: number[];
   minutes: number;
   unit: Unit;

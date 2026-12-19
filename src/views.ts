@@ -57,7 +57,7 @@ export function todayView(s: State, p: Programs, lib: Library) {
     html += `<p>${e.slots.filter((x) => x.session && !s.history.find((h) => h.id === x.session)?.partial).length} workouts completed · ${e.days.map((x) => weekdays[x]).join(" / ")}</p>`;
   html += `</section><section aria-labelledby="standalone-heading"><h2 id="standalone-heading">Standalone workouts</h2>
     ${s.active && !s.active.enrollment ? resume : ""}
-    <h3>${s.active ? esc(p.bodyweight.name) : btn("preview:home", p.bodyweight.name)}</h3><p>Paced strength sets</p>
+    <h3>${s.active ? "Terminator Home Workout" : btn("preview:home", "Terminator Home Workout")}</h3><p>Paced strength sets</p>
     <h3>${s.active ? esc(circuit.title) : btn("preview:circuit", circuit.title)}</h3><p>${clock(circuitDuration(1))} · 12 timed exercises · 1–3 rounds</p></section>`;
   if (
     settings.reminders &&

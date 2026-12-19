@@ -183,7 +183,7 @@ This structure is illustrative. The development agent may modify it where justif
 
 ### 5.1 Initial setup
 
-On first launch, provide a short configuration process.
+On first launch, save the default training profile and open Today. Settings provides separate expandable Program workout and Terminator Home Workout sections. The latter saves optional sets and reps per set for each exercise.
 
 Collect:
 
@@ -414,7 +414,7 @@ Avoid excessive exercise variation. Repeating core movements makes strength prog
 
 Do not require training to muscular failure.
 
-Today groups the Foundation session under **Program workout** and the Arnold Schwarzenegger Home Workout and 7-Minute Workout under **Standalone workouts**. The Arnold workout finishes with regular pull-ups (palms facing away) and applies the selected experience level’s fixed set and rep targets. Show the full estimated duration and allow manual adjustments when the plan exceeds the time budget. Display the planned total and the individual set targets.
+Today groups the Foundation session under **Program workout** and the Terminator Home Workout and 7-Minute Workout under **Standalone workouts**. The Arnold workout finishes with regular pull-ups (palms facing away) and applies the selected experience level’s fixed set and rep targets. Show the full estimated duration and allow manual adjustments when the plan exceeds the time budget. Display the planned total and the individual set targets.
 
 The classic 7-Minute Workout is also available from Today with or without enrollment. Follow the 12-exercise Klika and Jordan circuit for one to three rounds. Each movement takes 30 seconds, with 10 seconds between consecutive movements, including round boundaries. Start with a 10-second rest after any warm-up and before the first exercise. One round takes 8:00. Omit the final rest. Offer substitutions, written demonstrations and independently optional warm-up and cooldown. Automatically advance intervals, announce the next movement during rest, sound the final three seconds, and cue the side change 15 seconds into the side plank. Log timed intervals in History and exclude these sessions from strength progression, fatigue calculations and calendar completion.
 

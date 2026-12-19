@@ -30,6 +30,8 @@ The app runs on [GitHub Pages](https://jtomfarrar.github.io/workout_app/). Check
 - Today offers the classic 7-Minute Workout with or without an enrollment. A single 10-second opening rest follows any warm-up and announces the first exercise. One, two and three rounds take 8:00, 16:00 and 24:00. The same 10-second transition joins consecutive rounds. Optional warm-up and cooldown add time separately. Substitutions follow the equipment profile and exercise exclusions.
 - Circuit sessions record timed intervals in History. A session marker excludes those records from strength prescriptions, fatigue and rep trends. After a suspended player misses deadlines, the next exercise receives its full interval. Older restored catalogs gain missing bundled movements.
 
+Fresh installs open Today with a persisted default profile. Settings groups program preferences and persistent per-exercise Terminator sets and reps into expandable sections. Today uses the Terminator Home Workout title. The production build, 35 unit tests and mobile Chromium suite passed, including a saved three-set, 17-rep prescription after reload.
+
 ## Verification
 
 - Arnold and Foundation A display and announce the overhand movement as “Pull-ups.” Older Arnold definitions adopt this grip for future workouts. Previously logged sets retain their recorded exercise IDs. Foundation C uses “Pull-ups (underhand grip).” A regression test covers legacy labels in restored definitions and saved sets, and the mobile browser test checks the spoken Arnold cue. The README documents both grip cues. The architecture notes identify the stable IDs used to interpret older backups.

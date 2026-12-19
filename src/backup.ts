@@ -34,6 +34,14 @@ function settings(s: Settings) {
       s.minutes >= 5 &&
       s.minutes <= 240,
   );
+  if (s.homeTargets !== undefined) {
+    assert(s.homeTargets && typeof s.homeTargets === "object" && !Array.isArray(s.homeTargets));
+    for (const entry of Object.values(s.homeTargets)) {
+      assert(entry && typeof entry === "object" && !Array.isArray(entry));
+      assert(entry.sets === undefined || (integer(entry.sets) && entry.sets >= 1 && entry.sets <= 5));
+      assert(entry.reps === undefined || (integer(entry.reps) && entry.reps >= 1 && entry.reps <= 999));
+    }
+  }
   day(s.start);
   assert(
     strings(s.gear) &&

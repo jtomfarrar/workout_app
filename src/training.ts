@@ -229,9 +229,11 @@ export function draft(
     }
     const targets = home && e.type === "reps" ? p.bodyweight.repTargets : undefined;
     const preset = home ? p.bodyweight.setReps?.[original]?.[level] : undefined;
+    const saved = home ? s.homeTargets?.[original] : undefined;
+    const savedReps = e.type === "reps" ? saved?.reps : undefined;
     const usePresetReps = preset && e.id === original && e.type === "reps";
     const rec = recommend(e, s, history, Date.now(), targets?.[e.id] ?? targets?.default, !home),
-      target = o.target ?? (usePresetReps ? preset[0] : rec.target),
+      target = o.target ?? savedReps ?? (usePresetReps ? preset[0] : rec.target),
       weight = o.weight ?? rec.weight;
     if (
       !Number.isInteger(target) ||
@@ -240,7 +242,7 @@ export function draft(
       (e.load !== "bodyweight" && !s.weights.includes(weight))
     )
       throw Error("Choose a valid target and an available weight.");
-    const sets = o.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : rec.sets),
+    const sets = o.sets ?? saved?.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : rec.sets),
       pace = home ? (p.bodyweight.pace ?? p.setPace) : p.setPace;
     const work = e.type === "seconds" ? Math.max(pace, target * (e.eachSide ? 2 : 1)) : pace;
     if (
@@ -254,6 +256,7 @@ export function draft(
       reason = `${level} Arnold workout prescription.`;
       if ("reviewDiscomfort" in rec) reason += " " + rec.reason;
     }
+    if (saved?.sets !== undefined || savedReps !== undefined) reason = "Using your Terminator Home Workout settings. " + rec.reason;
     groups.push(
       Array.from({ length: sets }, (_, i) => ({
         slot,
@@ -262,7 +265,7 @@ export function draft(
         name: e.name,
         set: i + 1,
         sets,
-        target: usePresetReps && o.target === undefined ? preset[Math.min(i, preset.length - 1)] : target,
+        target: usePresetReps && savedReps === undefined && o.target === undefined ? preset[Math.min(i, preset.length - 1)] : target,
         type: e.type,
         weight: e.load === "bodyweight" ? 0 : weight,
         load: e.load,

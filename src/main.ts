@@ -111,14 +111,14 @@ function render() {
     )
     .join("");
   if (page === "Library") root.innerHTML = libraryView(library);
-  else if (!state.settings || page === "Settings")
+  else if (page === "Settings")
     root.innerHTML =
-      settingsForm(state.settings ?? defaults(), library, !state.settings, !!state.active) +
+      settingsForm(state.settings!, library, programs.bodyweight, !!state.active) +
       backupPanel();
   else if (page === "Today")
     root.innerHTML = todayView(state, programs, library);
   else if (page === "Enroll") {
-    root.innerHTML = enrollmentForm(state.settings);
+    root.innerHTML = enrollmentForm(state.settings!);
     syncPreview();
   } else if (page === "Plan")
     root.innerHTML = planView(
@@ -131,7 +131,7 @@ function render() {
       viewEnrollment,
     );
   else if (page === "Circuit")
-    root.innerHTML = circuitPreview(library, state.settings, programs);
+    root.innerHTML = circuitPreview(library, state.settings!, programs);
   else if (page === "Preview") {
     root.innerHTML = previewView(
       template(),
@@ -148,7 +148,7 @@ function render() {
     });
   } else if (page === "Player" && state.active) {
     root.innerHTML = state.active.kind === "seven-minute" ? circuitPlayer(state.active, library)
-      : player(state.active, library, state.settings, programs);
+      : player(state.active, library, state.settings!, programs);
     const form = root.querySelector<HTMLFormElement>("#record");
     if (form && state.active.pendingRepSeconds !== undefined && state.active.enrollment === null) {
       if (pendingForm) form.replaceWith(pendingForm.form);
@@ -187,7 +187,7 @@ root.addEventListener("submit", (event) => {
     if (form.id === "settings") {
       const settings = state.active && state.settings
         ? {...state.settings, speech:f.has("speech"), sound:f.has("sound"), reminders:f.has("reminders")}
-        : settingsFrom(f);
+        : settingsFrom(f, programs.bodyweight);
       await save((s) => {
         s.settings = settings;
       });
@@ -343,6 +343,7 @@ root.addEventListener("submit", (event) => {
         )
       )
         return;
+      imported.settings ??= defaults();
       imported.revision = state.revision;
       state = await write(db, imported);
       applyInstalled();
@@ -645,6 +646,7 @@ async function init() {
   bundledPrograms = programs = validatePrograms(await json("programs"), library);
   db = await openDatabase();
   state = await read(db);
+  if (!state.settings) state = await write(db, { ...state, settings: defaults() });
   applyInstalled();
   render();
   void offline(() => {

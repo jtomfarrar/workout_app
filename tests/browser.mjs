@@ -112,7 +112,11 @@ try {
       }
     });
   await page.goto(url);
-  await heading("Set up your training");
+  await heading("Today");
+  await click("Settings");
+  await page.getByText("Terminator Home Workout", {exact:true}).click();
+  await field("sets-calf").fill("3");
+  await field("reps-calf").fill("17");
   await field("weights").fill("5, 6, 10");
   assert.equal(await page.getByLabel("Spoken instructions").isChecked(), true);
   assert.equal(await page.getByLabel("Countdown sounds").isChecked(), true);
@@ -129,6 +133,7 @@ try {
   await heading("Today");
   await page.reload();
   await click("Settings");
+  assert.deepEqual((await readState()).settings.homeTargets.calf, {sets:3, reps:17});
   assert.equal(await field("weights").inputValue(), "5, 6, 10");
   assert.equal(await page.getByLabel("Spoken instructions").isChecked(), false);
   assert.equal(await page.getByLabel("Countdown sounds").isChecked(), false);
@@ -154,7 +159,7 @@ try {
   await click("Today");
   const standalone = page.getByRole("region", { name: "Standalone workouts" });
   assert.equal(await standalone.getByRole("button").allTextContents().then(names => names.join(" / ")),
-    "Arnold Schwarzenegger Home Workout / 7-Minute Workout");
+    "Terminator Home Workout / 7-Minute Workout");
   await page.getByRole("region", { name: "Program workout" }).getByRole("button", { name: "Choose a program schedule" }).click();
   await field("weeks").fill("8");
   await field("frequency").fill("2");
@@ -170,7 +175,8 @@ try {
       navigator.serviceWorker.controller &&
       document.querySelector("#connection")?.textContent.includes("offline"),
   );
-  await click("Arnold Schwarzenegger Home Workout");
+  await click("Terminator Home Workout");
+  await page.getByText(/51 reps total · 17 \+ 17 \+ 17/).waitFor();
   const photos = page.locator("#arnold-photos");
   assert.equal(await photos.locator("iframe").getAttribute("src"), null);
   const galleryUrl = "https://imgur.com/a/yYmEOnO/embed?pub=true&context=false&analytics=false";
@@ -492,7 +498,7 @@ try {
   console.log(
     "PASS scheduled workout, next prescription, independent enrollments, CSV, validated restore and duplicate import",
   );
-  await click("Arnold Schwarzenegger Home Workout");
+  await click("Terminator Home Workout");
   const staleTab = await context.newPage();
   await staleTab.goto(url);
   await staleTab.getByRole("button", { name: "Settings", exact: true }).click();
@@ -651,10 +657,10 @@ try {
   await page.goto(url.replace("127.0.0.1", "workout.test"));
   assert.equal(await page.evaluate(() => isSecureContext), false);
   assert.equal(await page.evaluate(() => typeof crypto.randomUUID), "undefined");
-  await click("Save settings");
+  await heading("Today");
   await click("Choose a program schedule");
   await click("Enroll in Foundation");
-  await click("Arnold Schwarzenegger Home Workout");
+  await click("Terminator Home Workout");
   await click("Begin workout");
   await heading("Warm-up");
   const lanState = await readState();

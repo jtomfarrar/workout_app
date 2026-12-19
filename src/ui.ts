@@ -1,4 +1,4 @@
-import { weekdays, type Exercise, type Settings } from "./model";
+import { arnoldLevel, type Programs, weekdays, type Exercise, type Settings } from "./model";
 
 import exerciseMedia from "./data/exercise-media.json";
 
@@ -43,15 +43,25 @@ export const gearNames: Record<string, string> = {
 export function settingsForm(
   s: Settings,
   library: Map<string, Exercise>,
-  first: boolean,
+  home: Programs["bodyweight"],
   active = false,
 ) {
-  return `<p class="eyebrow">Training profile</p><h1>${first ? "Set up your training" : "Settings"}</h1><form id="settings">
+  return `<p class="eyebrow">Training profile</p><h1>Settings</h1><form id="settings">
     ${active ? '<fieldset disabled><legend>Training profile · editable after this workout</legend>' : ''}
-    ${dayChecks(s.days)}<div class="fields">
+    <details><summary>Program workout</summary>${dayChecks(s.days)}<div class="fields">
     ${input("minutes", "Preferred workout length (minutes)", s.minutes, "number", 'min="5" max="240" required')}
     ${input("start", "Preferred start date", s.start, "date", "required")}
-    <label>Experience<select name="experience">${["Beginner", "Returning", "Experienced"].map((x) => opt(x, x, s.experience === x)).join("")}</select></label>
+    </div></details>
+    <details><summary>Terminator Home Workout</summary><p>Set defaults for each exercise. Leave fields blank to use the experience preset.</p>
+    ${home.exercises.map(id => {
+      const preset = home.setReps?.[id]?.[arnoldLevel(s.experience)];
+      const saved = s.homeTargets?.[id];
+      return `<fieldset><legend>${esc(library.get(id)!.name)}</legend><div class="fields">
+        ${input("sets-" + id, "Sets", saved?.sets ?? "", "number", `min="1" max="${home.maxSets}" placeholder="${preset?.length ?? 2}"`)}
+        ${input("reps-" + id, "Reps per set", saved?.reps ?? "", "number", `min="1" max="999" placeholder="${preset?.[0] ?? ""}"`)}
+      </div></fieldset>`;
+    }).join("")}</details>
+    <div class="fields"><label>Experience<select name="experience">${["Beginner", "Returning", "Experienced"].map((x) => opt(x, x, s.experience === x)).join("")}</select></label>
     <label>Weight unit<select name="unit">${["lb", "kg"].map((x) => opt(x, x, s.unit === x)).join("")}</select></label>
     ${input("weights", "Available weights per dumbbell", s.weights.join(", "), "text", 'placeholder="e.g. 5, 10, 15"')}
     ${input("pull", "Comfortable pull-ups (optional)", s.pull ?? "", "number", 'min="0" max="999"')}
@@ -64,7 +74,7 @@ export function settingsForm(
     <div class="checks">${check("reminders", "yes", "Backup reminders", s.reminders)}</div>
     <button class="primary">Save settings</button></form>`;
 }
-export function settingsFrom(f: FormData): Settings {
+export function settingsFrom(f: FormData, home: Programs["bodyweight"]): Settings {
   const values = (k: string) => f.getAll(k).map(String);
   const days = values("days").map(Number);
   if (!days.length) throw Error("Choose at least one training day.");
@@ -79,7 +89,13 @@ export function settingsFrom(f: FormData): Settings {
   ].sort((a, b) => a - b);
   if (weights.some((w) => !Number.isFinite(w) || w <= 0))
     throw Error("Enter positive dumbbell weights separated by commas.");
+  const homeTargets: Settings["homeTargets"] = {};
+  for (const id of home.exercises) {
+    const sets = f.get("sets-" + id), reps = f.get("reps-" + id);
+    if (sets || reps) homeTargets[id] = { sets: sets ? Number(sets) : undefined, reps: reps ? Number(reps) : undefined };
+  }
   return {
+    homeTargets,
     days,
     weights,
     gear: ["floor", ...values("gear"), ...(weights.length ? ["dumbbell"] : [])],
