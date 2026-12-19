@@ -183,7 +183,7 @@ This structure is illustrative. The development agent may modify it where justif
 
 ### 5.1 Initial setup
 
-On first launch, save the default training profile and open Today. Settings provides separate expandable Program workout and Terminator Home Workout sections. The latter saves optional sets and reps per set for each exercise.
+On first launch, save the default training profile and open Today. Settings provides separate expandable Program workout and Terminator Home Workout sections. The latter saves starting sets and reps, an automatic progression switch, and optional per-exercise rep caps.
 
 Collect:
 
@@ -414,7 +414,7 @@ Avoid excessive exercise variation. Repeating core movements makes strength prog
 
 Do not require training to muscular failure.
 
-Today groups the Foundation session under **Program workout** and the Terminator Home Workout and 7-Minute Workout under **Standalone workouts**. The Arnold workout finishes with regular pull-ups (palms facing away) and applies the selected experience level’s fixed set and rep targets. Show the full estimated duration and allow manual adjustments when the plan exceeds the time budget. Display the planned total and the individual set targets.
+Today groups the Foundation session under **Program workout** and the Terminator Home Workout and 7-Minute Workout under **Standalone workouts**. The Arnold workout finishes with regular pull-ups (palms facing away) and defaults to the selected experience level’s fixed set and rep targets. Automatic progression is available in Settings. Show the full estimated duration and allow manual adjustments when the plan exceeds the time budget. Display the planned total and the individual set targets.
 
 The classic 7-Minute Workout is also available from Today with or without enrollment. Follow the 12-exercise Klika and Jordan circuit for one to three rounds. Each movement takes 30 seconds, with 10 seconds between consecutive movements, including round boundaries. Start with a 10-second rest after any warm-up and before the first exercise. One round takes 8:00. Omit the final rest. Offer substitutions, written demonstrations and independently optional warm-up and cooldown. Automatically advance intervals, announce the next movement during rest, sound the final three seconds, and cue the side change 15 seconds into the side plank. Log timed intervals in History and exclude these sessions from strength progression, fatigue calculations and calendar completion.
 
@@ -604,6 +604,12 @@ The initial implementation should follow these general rules:
 Use scheduled Foundation history across enrollments for these decisions. Arnold and circuit completions stay in History and do not advance Foundation prescriptions. Users can adjust recommendations in the preview.
 
 Do not increase resistance solely because a new calendar week has begun.
+
+#### Optional Terminator progression
+
+Use the latest comparable standalone Arnold performance to seed each rep exercise at its recorded resistance, using its completed set count and the lowest achieved reps bounded by the prescription. Fall back to the saved targets or experience preset. Count successes only after enabling automatic progression. Two consecutive workouts meeting every prescribed set add one rep per set up to the ceiling. An edited shortfall, skipped or unfinished prescribed set, discomfort or reserve below two resets the count for that exercise. Hands-free timer submissions count as logged. Preview overrides and extra sets do not earn additional increases.
+
+Set the ceiling to 125% of starting reps rounded up, limited by the optional personal cap for the performed exercise. Sit-ups default to a cap of 25. At the ceiling, two successes earn one additional set up to five sets. Round 120% of the previous total to the nearest whole rep, adding at least one, and distribute evenly with any extra reps in the earlier sets. Keep the existing set and rest timers and show the new split, total, estimate and reason in the preview. Cap edits reset the affected count. Save progression locally alongside session completion and include it in full backups.
 
 ### 8.5 Bodyweight exercise progression
 

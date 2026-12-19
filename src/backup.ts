@@ -1,6 +1,7 @@
 import {
   catalog,
   validatePrograms,
+  type HomePrescription,
   type Entry,
   type Exercise,
   type Programs,
@@ -24,7 +25,21 @@ const integer = (v: unknown) => num(v) && Number.isInteger(v);
 const strings = (v: unknown) =>
   Array.isArray(v) && v.every((i) => typeof i === "string");
 const unique = (v: unknown[]) => new Set(v).size === v.length;
-function settings(s: Settings) {
+function homePlan(plan: HomePrescription) {
+  assert(plan && integer(plan.startingReps) && plan.startingReps > 0 &&
+    Array.isArray(plan.targets) && plan.targets.length >= 1 && plan.targets.length <= 5 &&
+    plan.targets.every(n => integer(n) && n > 0 && n <= 999) &&
+    [0, 1].includes(plan.successes) && num(plan.weight) && ["lb", "kg"].includes(plan.unit) &&
+    typeof plan.reason === "string");
+}
+function settings(s: Settings, lib: Map<string, Exercise>) {
+  assert(s.automaticHome === undefined || typeof s.automaticHome === "boolean");
+  for (const map of [s.homeRepCaps, s.homeProgress]) {
+    if (map !== undefined) assert(map && typeof map === "object" && !Array.isArray(map) &&
+      Object.keys(map).every(id => lib.get(id)?.type === "reps"));
+  }
+  for (const cap of Object.values(s.homeRepCaps ?? {})) assert(integer(cap) && cap >= 1 && cap <= 999);
+  Object.values(s.homeProgress ?? {}).forEach(homePlan);
   assert(
     s &&
       validDays(s.days, s.days.length) &&
@@ -62,6 +77,11 @@ function settings(s: Settings) {
   );
 }
 function step(x: Step, lib: Map<string, Exercise>) {
+  if (x.homePlan !== undefined) {
+    homePlan(x.homePlan);
+    assert(x.type === "reps" && x.set === 1 && !x.extra && x.homePlan.targets[0] === x.target);
+  }
+  assert(x.extra === undefined || typeof x.extra === "boolean");
   assert(
     x &&
       lib.has(x.exercise) &&
@@ -118,6 +138,7 @@ function session(h: Session, active: boolean, lib: Map<string, Exercise>) {
   if (h.pendingRepSeconds !== undefined)
     assert(active && h.phase === "rest" && integer(h.pendingRepSeconds) &&
       num(h.deadline) && h.steps[h.cursor]?.type === "reps");
+  assert(h.automaticHome === undefined || (typeof h.automaticHome === "boolean" && h.enrollment === null && !h.kind));
   h.steps.forEach((x) => step(x, lib));
   if (h.kind !== undefined)
     assert(h.kind === "seven-minute" && h.enrollment === null && h.index === null &&
@@ -154,7 +175,7 @@ export function restore(raw: string): State {
     assert(s.installed && integer(s.revision) && num(s.lastBackup));
     const lib = catalog(s.installed!.exercises);
     validatePrograms(s.installed!.programs, lib);
-    if (s.settings !== null) settings(s.settings);
+    if (s.settings !== null) settings(s.settings, lib);
     assert(
       Array.isArray(s.enrollments) &&
         Array.isArray(s.history) &&

@@ -1,4 +1,5 @@
 import "./style.css";
+import { updateHomePreferences } from "./home-progression";
 import {
   catalog,
   validatePrograms,
@@ -189,6 +190,7 @@ root.addEventListener("submit", (event) => {
         ? {...state.settings, speech:f.has("speech"), sound:f.has("sound"), reminders:f.has("reminders")}
         : settingsFrom(f, programs.bodyweight);
       await save((s) => {
+        if (!s.active && s.settings) updateHomePreferences(s.settings, settings);
         s.settings = settings;
       });
       page = "Today";
@@ -269,7 +271,7 @@ root.addEventListener("submit", (event) => {
         ...overrides,
         [slot]:
           exercise !== old.exercise
-            ? { exercise, sets }
+            ? { exercise, sets: state.settings?.automaticHome && t === "home" && sets === old.sets ? undefined : sets }
             : {
                 exercise,
                 sets,
@@ -315,19 +317,24 @@ root.addEventListener("submit", (event) => {
       const t = a.enrollment
         ? current(state)!.slots[a.index!].template
         : "home";
+      const prescribedSets = a.steps.filter(step => step.slot === old.slot && !step.extra).length;
       const replacements = draft(
         t,
         programs,
         library,
         state.settings!,
         state.history,
-        { [old.slot]: { exercise, sets: old.sets } },
+        { [old.slot]: { exercise, sets: Math.min(prescribedSets, 5) } },
       ).steps.filter((x) => x.slot === old.slot);
       await save((s) => {
         const a = s.active!;
-        for (let i = a.cursor; i < a.steps.length; i++)
-          if (a.steps[i].slot === old.slot)
-            a.steps[i] = replacements[a.steps[i].set - 1];
+        for (let i = a.cursor; i < a.steps.length; i++) {
+          const step = a.steps[i];
+          if (step.slot !== old.slot) continue;
+          const replacement = replacements[Math.min(step.set, replacements.length) - 1];
+          a.steps[i] = { ...replacement, set: step.set, sets: step.sets, extra: step.extra,
+            homePlan: step.set === 1 && !step.extra ? replacement.homePlan : undefined };
+        }
         a.phase = "rest";
         beginWork(a);
       });
@@ -403,6 +410,7 @@ document.addEventListener("click", (event) => {
           scheduled ? e!.id : null,
           scheduled ? nextSlot(e)!.index : null,
         );
+        if (!scheduled && settings.automaticHome) s.active.automaticHome = true;
       });
       page = "Player";
       void wake(true);

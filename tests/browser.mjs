@@ -616,6 +616,67 @@ try {
   assert.deepEqual(errors, []);
   console.log("PASS offline circuit setup, substitutions, countdowns, speech, side switch, history and calendar isolation");
   await context.close();
+  const auto = await browser.newContext({ viewport: {width: 390, height: 844}, isMobile: true });
+  page = await auto.newPage();
+  observe();
+  await page.clock.install();
+  await page.goto(url);
+  await heading("Today");
+  await click("Settings");
+  await page.getByText("Terminator Home Workout", { exact:true }).click();
+  assert.equal(await field("automaticHome").isChecked(), false);
+  assert.equal(await field("cap-situp").inputValue(), "25");
+  await field("automaticHome").check();
+  await field("cap-calf").fill("12");
+  await field("experience").selectOption("Returning");
+  await field("pull").fill("3");
+  await page.getByLabel("Secured, load-rated dip / row supports").check();
+  await click("Save settings");
+  await heading("Today");
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await auto.setOffline(true);
+  await page.reload();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await click("Terminator Home Workout");
+    await click("Begin workout");
+    await click("Finish warm-up");
+    const {steps} = (await readState()).active;
+    for (const step of steps) {
+      await heading(step.name);
+      await page.clock.fastForward(45000);
+      await heading("Rest");
+      if (attempt === 0 && step.exercise === "situp" && step.set === 1) {
+        await page.reload();
+        await click("Resume workout");
+        await heading("Rest");
+      }
+      if (attempt === 1 && step.exercise === "pushup" && step.set === 1)
+        await field("actual").fill("19");
+      await page.clock.fastForward(15300);
+    }
+    await click("Finish workout");
+    await heading("Workout summary");
+    await click("Back to Today");
+  }
+  await click("Settings");
+  const savedAuto = await download("Download JSON backup");
+  const autoState = JSON.parse(savedAuto).state;
+  assert.equal(autoState.history.length, 2);
+  assert.equal(autoState.settings.homeRepCaps.calf, 12);
+  assert.deepEqual(autoState.settings.homeProgress.situp.targets, [20, 20, 20]);
+  assert.deepEqual(autoState.settings.homeProgress.pushup.targets, [20, 20]);
+  await page.reload();
+  await heading("Today");
+  await click("Settings");
+  await field("file").setInputFiles({name:"training.json", mimeType:"application/json", buffer:Buffer.from(savedAuto)});
+  await click("Restore backup");
+  await heading("Today");
+  await click("Terminator Home Workout");
+  await page.locator("section").filter({has:page.getByRole("heading", {name:"Sit Up", exact:true})})
+    .getByText(/60 reps total · 20 \+ 20 \+ 20/).waitFor();
+  assert.deepEqual(errors, []);
+  await auto.close();
+  console.log("PASS automatic Terminator progression, offline hands-free sets, rep edits, caps and restore");
   const fresh = await browser.newContext({ serviceWorkers: "block" });
   page = await fresh.newPage();
   observe();

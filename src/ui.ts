@@ -1,4 +1,4 @@
-import { arnoldLevel, type Programs, weekdays, type Exercise, type Settings } from "./model";
+import { homeCaps, arnoldLevel, type Programs, weekdays, type Exercise, type Settings } from "./model";
 
 import exerciseMedia from "./data/exercise-media.json";
 
@@ -46,21 +46,29 @@ export function settingsForm(
   home: Programs["bodyweight"],
   active = false,
 ) {
+  const caps = homeCaps(s);
+  const capField = (id: string, label: string) =>
+    input("cap-" + id, label, caps[id] ?? "", "number", 'min="1" max="999" placeholder="Automatic"');
   return `<p class="eyebrow">Training profile</p><h1>Settings</h1><form id="settings">
     ${active ? '<fieldset disabled><legend>Training profile · editable after this workout</legend>' : ''}
     <details><summary>Program workout</summary>${dayChecks(s.days)}<div class="fields">
     ${input("minutes", "Preferred workout length (minutes)", s.minutes, "number", 'min="5" max="240" required')}
     ${input("start", "Preferred start date", s.start, "date", "required")}
     </div></details>
-    <details><summary>Terminator Home Workout</summary><p>Set defaults for each exercise. Leave fields blank to use the experience preset.</p>
+    <details><summary>Terminator Home Workout</summary>${check("automaticHome", "yes", "Automatic progression", !!s.automaticHome)}
+    <p>Two workouts meeting every target earn more reps. At the rep ceiling, earn another set with about 20% more total reps. An empty cap uses 125% of your starting reps, rounded up.</p>
+    <p>Set starting targets below or leave them blank for the experience preset.</p>
     ${home.exercises.map(id => {
       const preset = home.setReps?.[id]?.[arnoldLevel(s.experience)];
       const saved = s.homeTargets?.[id];
       return `<fieldset><legend>${esc(library.get(id)!.name)}</legend><div class="fields">
         ${input("sets-" + id, "Sets", saved?.sets ?? "", "number", `min="1" max="${home.maxSets}" placeholder="${preset?.length ?? 2}"`)}
         ${input("reps-" + id, "Reps per set", saved?.reps ?? "", "number", `min="1" max="999" placeholder="${preset?.[0] ?? ""}"`)}
+        ${library.get(id)?.type === "reps" ? capField(id, "Max reps per 45-second set") : ""}
       </div></fieldset>`;
-    }).join("")}</details>
+    }).join("")}<details><summary>Rep caps for substitutions</summary><div class="fields">
+    ${[...library.values()].filter(e => e.type === "reps" && !home.exercises.includes(e.id))
+      .map(e => capField(e.id, e.name + " · max reps per 45-second set")).join("")}</div></details></details>
     <div class="fields"><label>Experience<select name="experience">${["Beginner", "Returning", "Experienced"].map((x) => opt(x, x, s.experience === x)).join("")}</select></label>
     <label>Weight unit<select name="unit">${["lb", "kg"].map((x) => opt(x, x, s.unit === x)).join("")}</select></label>
     ${input("weights", "Available weights per dumbbell", s.weights.join(", "), "text", 'placeholder="e.g. 5, 10, 15"')}
@@ -94,7 +102,16 @@ export function settingsFrom(f: FormData, home: Programs["bodyweight"]): Setting
     const sets = f.get("sets-" + id), reps = f.get("reps-" + id);
     if (sets || reps) homeTargets[id] = { sets: sets ? Number(sets) : undefined, reps: reps ? Number(reps) : undefined };
   }
+  const homeRepCaps: Record<string, number> = {};
+  for (const [name, value] of f) {
+    if (!name.startsWith("cap-") || !value) continue;
+    const cap = Number(value);
+    if (!Number.isInteger(cap) || cap < 1 || cap > 999) throw Error("Choose a rep cap between 1 and 999.");
+    homeRepCaps[name.slice(4)] = cap;
+  }
   return {
+    automaticHome: f.has("automaticHome"),
+    homeRepCaps,
     homeTargets,
     days,
     weights,

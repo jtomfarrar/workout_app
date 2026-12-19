@@ -1,6 +1,19 @@
 export const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export type Unit = "lb" | "kg";
+export interface HomePrescription {
+  startingReps: number;
+  targets: number[];
+  successes: 0 | 1;
+  weight: number;
+  unit: Unit;
+  reason: string;
+}
+export const homeCaps = (settings: Settings): Record<string, number> =>
+  settings.homeRepCaps ?? { situp: 25 };
 export interface Settings {
+  automaticHome?: boolean;
+  homeRepCaps?: Record<string, number>;
+  homeProgress?: Record<string, HomePrescription>;
   homeTargets?: Record<string, { sets?: number; reps?: number }>;
   days: number[];
   minutes: number;
@@ -99,6 +112,9 @@ export interface Enrollment {
   slots: Slot[];
 }
 export interface Step {
+  // Only the opening set of a qualifying exercise carries its original prescription.
+  homePlan?: HomePrescription;
+  extra?: boolean;
   slot: number;
   original: string;
   exercise: string;
@@ -124,6 +140,7 @@ export interface Entry extends Step {
   skipped: boolean;
 }
 export interface Session {
+  automaticHome?: boolean;
   kind?: "seven-minute";
   id: string;
   title: string;

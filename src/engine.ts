@@ -1,4 +1,5 @@
 import type { Entry, Session, State, Step } from "./model";
+import { finishHomeProgress } from "./home-progression";
 import { createId } from "./id";
 
 export function start(
@@ -110,7 +111,7 @@ export function addSet(s: Session) {
   let last = s.steps.length - 1;
   while (s.steps[last].slot !== ref.slot) last--;
   if (last + 1 < s.cursor) return;
-  s.steps.splice(last + 1, 0, { ...s.steps[last], set: s.steps[last].set + 1 });
+  s.steps.splice(last + 1, 0, { ...s.steps[last], extra: true, homePlan: undefined, set: s.steps[last].set + 1 });
   const sets = s.steps.filter((x) => x.slot === ref.slot).length;
   for (const x of s.steps) if (x.slot === ref.slot) x.sets = sets;
 }
@@ -166,7 +167,10 @@ export function finish(state: State, notes: string, now = Date.now()) {
   s.deadline = null;
   s.notes = notes;
   s.partial = s.cursor < s.steps.length || s.records.some((r) => r.skipped);
-  if (!state.history.some((old) => old.id === s.id)) state.history.push(s);
+  if (!state.history.some((old) => old.id === s.id)) {
+    if (state.settings) finishHomeProgress(state.settings, s, state.installed?.programs.bodyweight.maxSets ?? 5);
+    state.history.push(s);
+  }
   const slot = state.enrollments
     .find((e) => e.id === s.enrollment)
     ?.slots.find((x) => x.index === s.index);

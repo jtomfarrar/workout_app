@@ -1,3 +1,4 @@
+import { homePrescription } from "./home-progression";
 import { arnoldLevel } from "./model";
 import type {
   Exercise,
@@ -219,6 +220,8 @@ export function draft(
   const groups: Step[][] = [],
     missing: string[] = [];
   const level = arnoldLevel(s.experience);
+  const automatic = home && s.automaticHome;
+  const relevant = automatic ? history.filter(h => h.enrollment === null && !h.kind) : history;
   ids.forEach((original, slot) => {
     const o = overrides[slot] ?? {},
       choices = alternatives(original, lib, s);
@@ -230,11 +233,18 @@ export function draft(
     const targets = home && e.type === "reps" ? p.bodyweight.repTargets : undefined;
     const preset = home ? p.bodyweight.setReps?.[original]?.[level] : undefined;
     const saved = home ? s.homeTargets?.[original] : undefined;
-    const savedReps = e.type === "reps" ? saved?.reps : undefined;
+    const savedReps = e.type === "reps" && (!automatic || original === e.id) ? saved?.reps : undefined;
     const usePresetReps = preset && e.id === original && e.type === "reps";
-    const rec = recommend(e, s, history, Date.now(), targets?.[e.id] ?? targets?.default, !home),
-      target = o.target ?? savedReps ?? (usePresetReps ? preset[0] : rec.target),
-      weight = o.weight ?? rec.weight;
+    const rec = recommend(e, s, relevant, Date.now(), targets?.[e.id] ?? targets?.default, !home);
+    const defaultSets = saved?.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : rec.sets);
+    const startingReps = savedReps ?? (usePresetReps ? preset[0] :
+      Math.max(e.range[0], targets?.[e.id] ?? targets?.default ?? 0));
+    const defaultTarget = savedReps ?? (usePresetReps ? preset[0] : rec.target);
+    const plan = automatic && e.type === "reps"
+      ? homePrescription(e, s, relevant, defaultSets, startingReps, p.bodyweight.maxSets)
+      : undefined;
+    const target = o.target ?? plan?.targets[0] ?? defaultTarget;
+    const weight = o.weight ?? plan?.weight ?? rec.weight;
     if (
       !Number.isInteger(target) ||
       target <= 0 ||
@@ -242,7 +252,7 @@ export function draft(
       (e.load !== "bodyweight" && !s.weights.includes(weight))
     )
       throw Error("Choose a valid target and an available weight.");
-    const sets = o.sets ?? saved?.sets ?? (home ? Math.min(preset?.length ?? 2, p.bodyweight.maxSets) : rec.sets),
+    const sets = o.sets ?? plan?.targets.length ?? defaultSets,
       pace = home ? (p.bodyweight.pace ?? p.setPace) : p.setPace;
     const work = e.type === "seconds" ? Math.max(pace, target * (e.eachSide ? 2 : 1)) : pace;
     if (
@@ -257,15 +267,23 @@ export function draft(
       if ("reviewDiscomfort" in rec) reason += " " + rec.reason;
     }
     if (saved?.sets !== undefined || savedReps !== undefined) reason = "Using your Terminator Home Workout settings. " + rec.reason;
+    const track = plan && sets === plan.targets.length && weight === plan.weight &&
+      (o.target === undefined || plan.targets.every(n => n === o.target));
+    if (plan) {
+      reason = track ? plan.reason : "Adjusted for this workout. Automatic targets resume next time.";
+      if ("reviewDiscomfort" in rec) reason += " " + rec.reason;
+    }
+    const perSet = plan?.targets ?? (usePresetReps && savedReps === undefined ? preset : [target]);
     groups.push(
       Array.from({ length: sets }, (_, i) => ({
+        ...(track && i === 0 ? { homePlan: plan } : {}),
         slot,
         original,
         exercise: e.id,
         name: e.name,
         set: i + 1,
         sets,
-        target: usePresetReps && savedReps === undefined && o.target === undefined ? preset[Math.min(i, preset.length - 1)] : target,
+        target: o.target ?? perSet[Math.min(i, perSet.length - 1)],
         type: e.type,
         weight: e.load === "bodyweight" ? 0 : weight,
         load: e.load,

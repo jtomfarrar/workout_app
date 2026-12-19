@@ -32,7 +32,11 @@ The app runs on [GitHub Pages](https://jtomfarrar.github.io/workout_app/). Check
 
 Fresh installs open Today with a persisted default profile. Settings groups program preferences and persistent per-exercise Terminator sets and reps into expandable sections. Today uses the Terminator Home Workout title. The production build, 35 unit tests and mobile Chromium suite passed, including a saved three-set, 17-rep prescription after reload.
 
+Terminator now includes opt-in automatic progression with per-exercise rep caps. It seeds each exercise from comparable Arnold history or the profile defaults. Two qualifying workouts earn one rep per set or, at the ceiling, an added set with 20% more total reps, rounded and split evenly. Sit-ups default to a cap of 25. The journal commits progress with the finished workout, and JSON backups preserve the next prescription and success count.
+
 ## Verification
+
+- All 51 unit tests and the production build passed. Mobile Chromium completed two automatic Terminator workouts offline, reloaded during rest, recorded a short push-up set, restored the resulting backup and displayed the new 20 + 20 + 20 sit-up prescription. Physical-device timing remains pending.
 
 - Arnold and Foundation A display and announce the overhand movement as “Pull-ups.” Older Arnold definitions adopt this grip for future workouts. Previously logged sets retain their recorded exercise IDs. Foundation C uses “Pull-ups (underhand grip).” A regression test covers legacy labels in restored definitions and saved sets, and the mobile browser test checks the spoken Arnold cue. The README documents both grip cues. The architecture notes identify the stable IDs used to interpret older backups.
 - The Arnold player has its own layout (Foundation is unchanged). The exercise name and rep target come first, then the timer and a fixed row of two large orange buttons: Pause/Resume and the phase action (Finish set early, Complete set, End rest or Finish warm-up). Pausing keeps both buttons and disables only the action. The illustration sits between the target and the written cues. Arnold has no Skip set or ±15s rest buttons. Rep entry is optional: the field shows the target, a blank or invalid value saves the target, End rest saves the displayed reps and starts the next set, and the auto-save at rest end can no longer stall. **Extra set · <exercise>** adds a set after that exercise's last set (the current exercise, or the one just finished during rest). A unit test covers extra sets, and the browser suite covers the controls, paused state, blank reps and extra sets. All 35 unit tests and the mobile browser suite passed.
@@ -75,4 +79,4 @@ The second hosted run installed Chromium and reached the stale-tab browser test.
 
 ## Next steps
 
-Publish the Foundation changes with the manual Pages workflow when ready. Check Add to Home Screen, offline cold start, spoken cues and wake lock on a physical phone. Time one Foundation session and one standalone session.
+Publish the Terminator progression changes with the manual Pages workflow when ready. Check Add to Home Screen, offline cold start, spoken cues and wake lock on a physical phone. Time one Foundation session and one standalone session.
